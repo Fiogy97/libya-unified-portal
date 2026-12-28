@@ -23,7 +23,9 @@
             goldLight: '#DFC593',
             teal: '#0E747A',
             tealBright: '#14B8A6',
-            sand: '#F5F2EB'
+            sand: '#F5F2EB',
+            lyEmerald: '#0B6E4F',
+            lyCrimson: '#A61C2E'
           },
           fontFamily: {
             cairo: ['Cairo', 'sans-serif'],
@@ -48,7 +50,13 @@
       --teal: #0E747A;
       --teal-bright: #14B8A6;
       --sand: #F5F2EB;
+      --ly-emerald: #0B6E4F;
+      --ly-crimson: #A61C2E;
+      --ly-obsidian: #06101E;
+      --ly-gold-foil: #C9A86A;
       --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+      --mouse-x: 50%;
+      --mouse-y: 50%;
     }
 
     * { box-sizing: border-box; }
@@ -65,20 +73,58 @@
       transition: opacity 0.2s var(--ease-smooth);
     }
 
-    html[dir="ltr"] body {
-      font-family: 'Inter', sans-serif;
+    html[dir="ltr"] body { font-family: 'Inter', sans-serif; }
+    body.lang-switching { opacity: 0.7; }
+
+    /* Libyan Geometric Pattern Background */
+    .libyan-pattern-bg { position: relative; }
+    .libyan-pattern-bg::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.045;
+      background-image:
+        radial-gradient(circle at 25% 25%, var(--ly-gold-foil) 1.25px, transparent 1.25px),
+        radial-gradient(circle at 75% 75%, var(--ly-emerald) 1.25px, transparent 1.25px),
+        conic-gradient(from 45deg at 50% 50%, rgba(201,168,106,0.35) 0deg 90deg, transparent 90deg 360deg);
+      background-size: 48px 48px, 48px 48px, 96px 96px;
     }
 
-    body.lang-switching { opacity: 0.7; }
+    /* Libyan Identity Ribbon */
+    .libyan-identity-ribbon {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(
+        90deg,
+        var(--ly-emerald) 0%,
+        var(--ly-emerald) 28%,
+        var(--ly-gold-foil) 28%,
+        var(--ly-gold-foil) 62%,
+        var(--ly-crimson) 62%,
+        var(--ly-crimson) 74%,
+        #0E747A 74%,
+        #0E747A 100%
+      );
+      box-shadow: 0 2px 12px rgba(201, 168, 106, 0.35);
+    }
 
     .brand-gradient {
       background: linear-gradient(135deg, #06101E 0%, #0B1D33 48%, #0E747A 100%);
     }
 
     .glass-header {
-      background: rgba(6, 16, 30, 0.90);
+      background: rgba(6, 16, 30, 0.92);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
+    }
+
+    .ly-frame-accent {
+      border: 1px solid rgba(201, 168, 106, 0.35);
+      box-shadow:
+        inset 0 0 0 1px rgba(11, 110, 79, 0.25),
+        0 24px 48px -20px rgba(6, 16, 30, 0.45);
     }
 
     /* Navigation Tabs */
@@ -94,9 +140,25 @@
       font-weight: 800;
       box-shadow: 0 8px 20px -6px rgba(201, 168, 106, 0.65);
     }
+    .nav-tab.active::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      inset-inline: 18%;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--ly-emerald), var(--ly-gold-foil));
+      animation: tabBarIn 0.28s var(--ease-smooth);
+    }
+    @keyframes tabBarIn {
+      from { transform: scaleX(0.2); opacity: 0; }
+      to { transform: scaleX(1); opacity: 1; }
+    }
 
     /* Page Transitions */
     .page-section {
+      position: relative;
+      z-index: 1;
       opacity: 1;
       transform: translateY(0) scale(1);
       transition: opacity 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth);
@@ -114,15 +176,60 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* Luxury Card Lift */
-    .lift-card {
-      transition: transform 0.28s var(--ease-smooth), box-shadow 0.28s var(--ease-smooth), border-color 0.28s var(--ease-smooth);
+    /* Interactive Spotlight Cards */
+    .ly-spotlight-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.32s var(--ease-smooth),
+                  box-shadow 0.32s var(--ease-smooth),
+                  border-color 0.32s ease;
     }
-    .lift-card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 18px 34px -14px rgba(11, 29, 51, 0.22);
-      border-color: rgba(201, 168, 106, 0.65);
+    .ly-spotlight-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(
+        340px circle at var(--mouse-x) var(--mouse-y),
+        rgba(201, 168, 106, 0.16),
+        rgba(11, 110, 79, 0.08) 40%,
+        transparent 70%
+      );
+      transition: opacity 0.25s ease;
     }
+    .ly-spotlight-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(201, 168, 106, 0.72);
+      box-shadow: 0 20px 38px -16px rgba(6, 16, 30, 0.28),
+                  0 0 0 1px rgba(11, 110, 79, 0.12);
+    }
+    .ly-spotlight-card:hover::after { opacity: 1; }
+
+    /* Shimmer Buttons */
+    .ly-btn-shimmer {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .ly-btn-shimmer::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      inset-inline-start: -120%;
+      width: 70%;
+      height: 100%;
+      background: linear-gradient(
+        115deg,
+        transparent,
+        rgba(255, 255, 255, 0.32),
+        transparent
+      );
+      transform: skewX(-20deg);
+      transition: inset-inline-start 0.55s var(--ease-smooth);
+      z-index: -1;
+    }
+    .ly-btn-shimmer:hover::before { inset-inline-start: 140%; }
 
     /* Top Route Progress */
     #route-progress {
@@ -131,7 +238,7 @@
       inset-inline-start: 0;
       height: 3px;
       width: 0%;
-      background: linear-gradient(90deg, #C9A86A, #14B8A6);
+      background: linear-gradient(90deg, var(--ly-emerald), #C9A86A, #14B8A6);
       z-index: 60;
       transition: width 0.32s var(--ease-smooth), opacity 0.25s ease;
       opacity: 0;
@@ -145,13 +252,8 @@
       z-index: 1;
       background: #06101E;
     }
+    .leaflet-container { font-family: inherit; background: #06101E; }
 
-    .leaflet-container {
-      font-family: inherit;
-      background: #06101E;
-    }
-
-    /* Animated Shipping / Corridor Lines */
     .route-sea {
       stroke-dasharray: 8 10;
       animation: dashMove 18s linear infinite;
@@ -160,11 +262,8 @@
       stroke-dasharray: 6 8;
       animation: dashMove 22s linear infinite reverse;
     }
-    @keyframes dashMove {
-      to { stroke-dashoffset: -400; }
-    }
+    @keyframes dashMove { to { stroke-dashoffset: -400; } }
 
-    /* Pulsing Radar Markers */
     .pulse-marker {
       position: relative;
       display: flex;
@@ -188,6 +287,7 @@
       height: 24px;
       border-radius: 9999px;
       animation: pulseWave 2s ease-out infinite;
+      box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.55);
       z-index: 1;
     }
     @keyframes pulseWave {
@@ -195,18 +295,16 @@
       100% { transform: scale(2.0); opacity: 0; }
     }
 
-    /* Dark Glass Leaflet Popup */
     .leaflet-popup-content-wrapper {
       background: rgba(6, 16, 30, 0.94) !important;
       color: #FFFFFF !important;
       border: 1px solid rgba(201, 168, 106, 0.55) !important;
+      border-top: 3px solid var(--ly-gold-foil) !important;
       border-radius: 12px !important;
       backdrop-filter: blur(10px);
       box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45) !important;
     }
-    .leaflet-popup-tip {
-      background: rgba(6, 16, 30, 0.94) !important;
-    }
+    .leaflet-popup-tip { background: rgba(6, 16, 30, 0.94) !important; }
 
     /* Modals */
     .modal-backdrop {
@@ -229,13 +327,23 @@
       to { transform: translateY(0) scale(1); opacity: 1; }
     }
 
-    /* Custom Scrollbar for Map Sidebar */
     .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
     .custom-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
     .custom-scroll::-webkit-scrollbar-thumb { background: rgba(201, 168, 106, 0.5); border-radius: 99px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ly-spotlight-card,
+      .ly-btn-shimmer::before,
+      .route-sea,
+      .route-land,
+      .pulse-ring {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="libyan-pattern-bg min-h-screen flex flex-col">
 
   <!-- Route Progress Bar -->
   <div id="route-progress"></div>
@@ -260,7 +368,7 @@
 
       <!-- Controls -->
       <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-        <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#14B8A6]/15 border border-[#14B8A6]/30 text-[#14B8A6] text-xs font-bold">
+        <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0B6E4F]/25 border border-[#14B8A6]/35 text-[#14B8A6] text-xs font-bold">
           <span class="w-2 h-2 rounded-full bg-[#14B8A6] animate-pulse"></span>
           <span data-i18n="live_status">مباشر • 2026</span>
         </div>
@@ -269,19 +377,19 @@
         <div class="flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-2.5 py-1.5">
           <i data-lucide="arrow-left-right" class="w-4 h-4 text-[#C9A86A]"></i>
           <span class="hidden md:inline text-white/80 text-xs font-semibold">1 USD = 6.54 LYD</span>
-          <button onclick="toggleCurrency()" id="currency-btn" class="bg-[#C9A86A] text-[#06101E] font-extrabold px-2.5 py-0.5 rounded-lg hover:bg-[#DFC593] active:scale-95 transition">
+          <button onclick="toggleCurrency()" id="currency-btn" class="ly-btn-shimmer bg-[#C9A86A] text-[#06101E] font-extrabold px-2.5 py-0.5 rounded-lg hover:bg-[#DFC593] active:scale-95 transition">
             LYD
           </button>
         </div>
 
         <!-- Language Toggle -->
-        <button onclick="toggleLanguage()" id="lang-btn" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 rounded-xl px-3 py-1.5 font-bold transition">
+        <button onclick="toggleLanguage()" id="lang-btn" class="ly-btn-shimmer flex items-center gap-1.5 bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 rounded-xl px-3 py-1.5 font-bold transition">
           <i data-lucide="globe" class="w-4 h-4 text-[#14B8A6]"></i>
           <span>EN</span>
         </button>
 
         <!-- My Bookings -->
-        <button onclick="openBookingsModal()" class="flex items-center gap-1.5 bg-gradient-to-r from-[#0E747A] to-[#14B8A6] hover:opacity-95 active:scale-95 text-white rounded-xl px-3.5 py-1.5 font-bold transition shadow-lg">
+        <button onclick="openBookingsModal()" class="ly-btn-shimmer flex items-center gap-1.5 bg-gradient-to-r from-[#0B6E4F] to-[#0E747A] hover:opacity-95 active:scale-95 text-white rounded-xl px-3.5 py-1.5 font-bold transition shadow-lg">
           <i data-lucide="ticket" class="w-4 h-4"></i>
           <span id="my-bookings-label">حجوزاتي</span>
           <span id="bookings-count" class="bg-[#C9A86A] text-[#06101E] text-xs font-black px-1.5 py-0.2 rounded-full">0</span>
@@ -318,17 +426,17 @@
         </button>
       </div>
     </nav>
+    <div class="libyan-identity-ribbon"></div>
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 relative z-10">
 
     <!-- 1. DASHBOARD -->
     <section id="tab-dashboard" class="page-section is-entering space-y-6">
-      <!-- Hero Banner -->
-      <div class="brand-gradient rounded-3xl p-6 sm:p-10 text-white shadow-2xl border border-[#C9A86A]/35 relative overflow-hidden">
-        <div class="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#14B8A6]/15 blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-[#C9A86A]/15 blur-3xl pointer-events-none"></div>
+      <div class="brand-gradient ly-frame-accent rounded-3xl p-6 sm:p-10 text-white shadow-2xl relative overflow-hidden">
+        <div class="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#0B6E4F]/25 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-[#C9A86A]/20 blur-3xl pointer-events-none"></div>
 
         <div class="max-w-3xl space-y-4 relative z-10">
           <span class="inline-flex items-center gap-2 bg-[#C9A86A]/20 text-[#DFC593] border border-[#C9A86A]/45 px-3.5 py-1 rounded-full text-xs font-bold" data-i18n="hero_badge">
@@ -341,11 +449,11 @@
             استكشف الموانئ البحرية الليبية، المعابر الحدودية، حاسبة الرسوم الجمركية، والخريطة الفضائية التفاعلية بمسارات الشحن الحية ودعم فوري للدينار الليبي والدولار الأمريكي.
           </p>
           <div class="pt-2 flex flex-wrap gap-3">
-            <button onclick="switchTab('map')" class="bg-gradient-to-r from-[#C9A86A] to-[#DFC593] text-[#06101E] font-extrabold px-6 py-3 rounded-xl hover:opacity-95 active:scale-95 transition flex items-center gap-2 text-sm shadow-lg">
+            <button onclick="switchTab('map')" class="ly-btn-shimmer bg-gradient-to-r from-[#C9A86A] to-[#DFC593] text-[#06101E] font-extrabold px-6 py-3 rounded-xl hover:opacity-95 active:scale-95 transition flex items-center gap-2 text-sm shadow-lg">
               <i data-lucide="radar" class="w-4 h-4"></i>
               <span data-i18n="hero_cta_map">فتح الخريطة التفاعلية</span>
             </button>
-            <button onclick="switchTab('trips')" class="bg-white/10 hover:bg-white/20 active:scale-95 border border-white/25 text-white font-bold px-6 py-3 rounded-xl transition flex items-center gap-2 text-sm">
+            <button onclick="switchTab('trips')" class="ly-btn-shimmer bg-white/10 hover:bg-white/20 active:scale-95 border border-white/25 text-white font-bold px-6 py-3 rounded-xl transition flex items-center gap-2 text-sm">
               <i data-lucide="calendar-check" class="w-4 h-4"></i>
               <span data-i18n="hero_cta_book">احجز رحلة الآن</span>
             </button>
@@ -355,29 +463,29 @@
 
       <!-- KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="lift-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
+        <div class="ly-spotlight-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
           <div class="w-12 h-12 rounded-xl bg-[#0B1D33] text-[#C9A86A] flex items-center justify-center shadow"><i data-lucide="ship" class="w-6 h-6"></i></div>
           <div>
             <p class="text-xs text-slate-500 font-bold" data-i18n="kpi_journeys">الرحلات المتاحة</p>
             <p class="text-2xl font-black text-[#0B1D33]" id="kpi-trips-count">6</p>
           </div>
         </div>
-        <div class="lift-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
-          <div class="w-12 h-12 rounded-xl bg-[#0E747A] text-white flex items-center justify-center shadow"><i data-lucide="anchor" class="w-6 h-6"></i></div>
+        <div class="ly-spotlight-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-[#0B6E4F] text-white flex items-center justify-center shadow"><i data-lucide="anchor" class="w-6 h-6"></i></div>
           <div>
             <p class="text-xs text-slate-500 font-bold" data-i18n="kpi_ports">الموانئ البحرية</p>
             <p class="text-2xl font-black text-[#0B1D33]">5</p>
           </div>
         </div>
-        <div class="lift-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
+        <div class="ly-spotlight-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
           <div class="w-12 h-12 rounded-xl bg-[#C9A86A] text-[#06101E] flex items-center justify-center shadow"><i data-lucide="truck" class="w-6 h-6"></i></div>
           <div>
             <p class="text-xs text-slate-500 font-bold" data-i18n="kpi_borders">المعابر البرية</p>
             <p class="text-2xl font-black text-[#0B1D33]">6</p>
           </div>
         </div>
-        <div class="lift-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
-          <div class="w-12 h-12 rounded-xl bg-[#14B8A6]/20 text-[#0E747A] flex items-center justify-center"><i data-lucide="globe-2" class="w-6 h-6"></i></div>
+        <div class="ly-spotlight-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-[#0E747A]/15 text-[#0E747A] flex items-center justify-center"><i data-lucide="globe-2" class="w-6 h-6"></i></div>
           <div>
             <p class="text-xs text-slate-500 font-bold" data-i18n="kpi_hubs">المحاور الإقليمية</p>
             <p class="text-2xl font-black text-[#0B1D33]">5</p>
@@ -387,35 +495,35 @@
 
       <!-- Quick Tracking + Upcoming Trips -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lift-card bg-white rounded-2xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
+        <div class="ly-spotlight-card bg-white rounded-2xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
           <h3 class="font-extrabold text-lg text-[#0B1D33] flex items-center gap-2">
-            <i data-lucide="search" class="w-5 h-5 text-[#0E747A]"></i>
+            <i data-lucide="search" class="w-5 h-5 text-[#0B6E4F]"></i>
             <span data-i18n="quick_track_title">تتبع سريع للشحنة / التذكرة</span>
           </h3>
           <p class="text-xs text-slate-500" data-i18n="quick_track_desc">أدخل الرقم المرجعي (مثال: LGA-20261001)</p>
-          <input id="quick-track-input" type="text" placeholder="LGA-20261001" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0E747A] transition" />
+          <input id="quick-track-input" type="text" placeholder="LGA-20261001" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6E4F] transition" />
           <div class="flex gap-2">
-            <button onclick="quickTrack()" class="flex-1 bg-[#0B1D33] text-white py-2.5 rounded-xl text-sm font-bold hover:bg-[#0E747A] active:scale-95 transition" data-i18n="btn_track">تتبع الآن</button>
+            <button onclick="quickTrack()" class="ly-btn-shimmer flex-1 bg-[#0B1D33] text-white py-2.5 rounded-xl text-sm font-bold hover:bg-[#0B6E4F] active:scale-95 transition" data-i18n="btn_track">تتبع الآن</button>
             <button onclick="fillDemoRef()" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-[#C9A86A] text-[#0B1D33] hover:bg-[#C9A86A]/20 active:scale-95 transition" data-i18n="btn_demo">تجريبي</button>
           </div>
         </div>
 
-        <div class="lift-card lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
+        <div class="ly-spotlight-card lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="font-extrabold text-lg text-[#0B1D33] flex items-center gap-2">
               <i data-lucide="clock" class="w-5 h-5 text-[#C9A86A]"></i>
               <span data-i18n="upcoming_title">الرحلات القادمة</span>
             </h3>
-            <button onclick="switchTab('trips')" class="text-xs font-bold text-[#0E747A] hover:underline" data-i18n="view_all">عرض الكل</button>
+            <button onclick="switchTab('trips')" class="text-xs font-bold text-[#0B6E4F] hover:underline" data-i18n="view_all">عرض الكل</button>
           </div>
           <div id="dashboard-trips" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
       </div>
     </section>
 
-    <!-- 2. INTERACTIVE SATELLITE MAP (SIMULATION MODE) -->
+    <!-- 2. INTERACTIVE SATELLITE MAP -->
     <section id="tab-map" class="page-section hidden space-y-4">
-      <div class="brand-gradient text-white rounded-2xl p-5 shadow-xl border border-[#C9A86A]/35 flex flex-wrap items-center justify-between gap-3">
+      <div class="brand-gradient ly-frame-accent text-white rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-black flex items-center gap-2">
             <i data-lucide="radar" class="w-5 h-5 text-[#14B8A6]"></i>
@@ -428,7 +536,7 @@
           <button onclick="filterMapMarkers('port')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#14B8A6] text-[#06101E] active:scale-95 transition" data-i18n="filter_ports">الموانئ البحرية</button>
           <button onclick="filterMapMarkers('border')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#C9A86A] text-[#06101E] active:scale-95 transition" data-i18n="filter_borders">المعابر البرية</button>
           <button onclick="filterMapMarkers('hub')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#06101E] active:scale-95 transition" data-i18n="filter_hubs">المحاور الإقليمية</button>
-          <button onclick="toggleRoutesLayer()" id="routes-toggle-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#14B8A6]/60 text-[#14B8A6] hover:bg-[#14B8A6]/15 active:scale-95 transition" data-i18n="toggle_routes">إخفاء/إظهار المسارات</button>
+          <button onclick="toggleRoutesLayer()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#14B8A6]/60 text-[#14B8A6] hover:bg-[#14B8A6]/15 active:scale-95 transition" data-i18n="toggle_routes">المسارات</button>
           <button onclick="toggleLabelsLayer()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#C9A86A]/60 text-[#DFC593] hover:bg-[#C9A86A]/15 active:scale-95 transition" data-i18n="toggle_labels">التسميات</button>
           <button onclick="resetMapView()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white active:scale-95 transition flex items-center gap-1">
             <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i><span data-i18n="reset_view">ضبط</span>
@@ -436,9 +544,7 @@
         </div>
       </div>
 
-      <!-- Map + Interactive Sidebar -->
       <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
-        <!-- Control Sidebar -->
         <aside class="lg:col-span-1 bg-[#06101E] text-white rounded-2xl p-4 shadow-xl border border-[#C9A86A]/30 flex flex-col gap-3 max-h-[584px]">
           <div class="flex items-center justify-between border-b border-white/10 pb-2">
             <span class="text-xs font-extrabold text-[#C9A86A] uppercase tracking-wider" data-i18n="map_locations_list">النقاط الاستراتيجية</span>
@@ -452,7 +558,6 @@
           </div>
         </aside>
 
-        <!-- Map Canvas -->
         <div class="lg:col-span-3 bg-[#06101E] rounded-2xl p-2.5 shadow-xl border border-[#C9A86A]/30 relative">
           <div id="map"></div>
           <div id="map-coords" class="absolute bottom-5 left-5 z-[400] bg-[#06101E]/90 backdrop-blur-md text-[#DFC593] border border-[#C9A86A]/40 px-3 py-1 rounded-lg text-[11px] font-mono shadow-lg pointer-events-none">
@@ -466,12 +571,12 @@
     <section id="tab-trips" class="page-section hidden space-y-5">
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-xl font-black text-[#0B1D33] flex items-center gap-2">
-          <i data-lucide="ship" class="w-5 h-5 text-[#0E747A]"></i>
+          <i data-lucide="ship" class="w-5 h-5 text-[#0B6E4F]"></i>
           <span data-i18n="trips_title">الرحلات والحجز المباشر</span>
         </h2>
         <div class="flex flex-wrap gap-2">
-          <input id="trip-search" oninput="renderTrips()" type="text" placeholder="ابحث..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0E747A]" />
-          <select id="trip-mode-filter" onchange="renderTrips()" class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0E747A]">
+          <input id="trip-search" oninput="renderTrips()" type="text" placeholder="ابحث..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6E4F]" />
+          <select id="trip-mode-filter" onchange="renderTrips()" class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0B6E4F]">
             <option value="all" data-i18n="filter_all">الكل</option>
             <option value="freight" data-i18n="mode_freight">شحن بحري</option>
             <option value="ferry" data-i18n="mode_ferry">عبارات ركاب</option>
@@ -485,7 +590,7 @@
     <!-- 4. MARITIME PORTS DIRECTORY -->
     <section id="tab-ports" class="page-section hidden space-y-4">
       <h2 class="text-xl font-black text-[#0B1D33] flex items-center gap-2">
-        <i data-lucide="anchor" class="w-5 h-5 text-[#0E747A]"></i>
+        <i data-lucide="anchor" class="w-5 h-5 text-[#0B6E4F]"></i>
         <span data-i18n="ports_title">دليل الموانئ البحرية الليبية</span>
       </h2>
       <div id="ports-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -503,28 +608,28 @@
     <!-- 6. DUAL PAYMENT GATEWAY -->
     <section id="tab-payments" class="page-section hidden space-y-5">
       <h2 class="text-xl font-black text-[#0B1D33] flex items-center gap-2">
-        <i data-lucide="credit-card" class="w-5 h-5 text-[#0E747A]"></i>
+        <i data-lucide="credit-card" class="w-5 h-5 text-[#0B6E4F]"></i>
         <span data-i18n="payments_title">بوابة الدفع المزدوجة (USD & LYD)</span>
       </h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="lift-card bg-white rounded-2xl p-6 shadow-sm border-t-4 border-[#0B1D33] space-y-3">
+        <div class="ly-spotlight-card bg-white rounded-2xl p-6 shadow-sm border-t-4 border-[#0B1D33] space-y-3">
           <h3 class="font-extrabold text-lg text-[#0B1D33]" data-i18n="pay_usd_title">الدفع الدولي (USD $)</h3>
           <p class="text-xs text-slate-500" data-i18n="pay_usd_desc">قنوات الدفع المعتمدة للشركات والشحن الدولي</p>
           <ul class="space-y-2 text-sm">
-            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>Visa / Mastercard</span><span class="text-[#0E747A] font-bold">Instant</span></li>
-            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>SWIFT Bank Transfer</span><span class="text-[#0E747A] font-bold">1-3 Days</span></li>
-            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>Letter of Credit (L/C)</span><span class="text-[#0E747A] font-bold">Trade</span></li>
-            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>Global Digital Wallets</span><span class="text-[#0E747A] font-bold">Instant</span></li>
+            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>Visa / Mastercard</span><span class="text-[#0B6E4F] font-bold">Instant</span></li>
+            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>SWIFT Bank Transfer</span><span class="text-[#0B6E4F] font-bold">1-3 Days</span></li>
+            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>Letter of Credit (L/C)</span><span class="text-[#0B6E4F] font-bold">Trade</span></li>
+            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>Global Digital Wallets</span><span class="text-[#0B6E4F] font-bold">Instant</span></li>
           </ul>
         </div>
-        <div class="lift-card bg-white rounded-2xl p-6 shadow-sm border-t-4 border-[#C9A86A] space-y-3">
+        <div class="ly-spotlight-card bg-white rounded-2xl p-6 shadow-sm border-t-4 border-[#0B6E4F] space-y-3">
           <h3 class="font-extrabold text-lg text-[#0B1D33]" data-i18n="pay_lyd_title">الدفع المحلي (LYD دينار ليبي)</h3>
           <p class="text-xs text-slate-500" data-i18n="pay_lyd_desc">قنوات الدفع الإلكتروني والمحلي داخل ليبيا</p>
           <ul class="space-y-2 text-sm">
-            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>سداد (Sadad)</span><span class="text-[#0E747A] font-bold">LYD</span></li>
-            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>موبي كاش (MobiCash)</span><span class="text-[#0E747A] font-bold">LYD</span></li>
-            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>تداول / يسر باي (Tadawul / YusrPay)</span><span class="text-[#0E747A] font-bold">LYD</span></li>
-            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>بطاقات محلية (Nemo / Idfali) / OnePay</span><span class="text-[#0E747A] font-bold">LYD</span></li>
+            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>سداد (Sadad)</span><span class="text-[#0B6E4F] font-bold">LYD</span></li>
+            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>موبي كاش (MobiCash)</span><span class="text-[#0B6E4F] font-bold">LYD</span></li>
+            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>تداول / يسر باي (Tadawul / YusrPay)</span><span class="text-[#0B6E4F] font-bold">LYD</span></li>
+            <li class="p-3 bg-[#F5F2EB] rounded-xl flex justify-between font-semibold"><span>بطاقات محلية (Nemo / Idfali) / OnePay</span><span class="text-[#0B6E4F] font-bold">LYD</span></li>
           </ul>
         </div>
       </div>
@@ -533,11 +638,11 @@
     <!-- 7. FEE & CUSTOMS CALCULATOR -->
     <section id="tab-calculator" class="page-section hidden space-y-5">
       <h2 class="text-xl font-black text-[#0B1D33] flex items-center gap-2">
-        <i data-lucide="calculator" class="w-5 h-5 text-[#0E747A]"></i>
+        <i data-lucide="calculator" class="w-5 h-5 text-[#0B6E4F]"></i>
         <span data-i18n="calc_title">حاسبة الرسوم والجمارك</span>
       </h2>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
+        <div class="ly-spotlight-card bg-white rounded-2xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
           <div>
             <label class="block text-xs font-bold mb-1" data-i18n="calc_cargo">نوع الشحنة</label>
             <select id="calc-cargo" onchange="calculateCustoms()" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white">
@@ -560,12 +665,12 @@
             <input id="calc-value" oninput="calculateCustoms()" type="number" min="0" value="10000" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
           <label class="flex items-center gap-2 text-sm cursor-pointer font-semibold">
-            <input id="calc-insurance" onchange="calculateCustoms()" type="checkbox" checked class="w-4 h-4 accent-[#0E747A]" />
+            <input id="calc-insurance" onchange="calculateCustoms()" type="checkbox" checked class="w-4 h-4 accent-[#0B6E4F]" />
             <span data-i18n="calc_ins">تضمين التأمين الاختياري (1.5%)</span>
           </label>
         </div>
 
-        <div class="brand-gradient text-white rounded-2xl p-6 shadow-xl border border-[#C9A86A]/35 space-y-4">
+        <div class="brand-gradient ly-frame-accent text-white rounded-2xl p-6 shadow-xl space-y-4">
           <h3 class="text-lg font-extrabold text-[#DFC593]" data-i18n="calc_result">تفصيل التكلفة التقديرية</h3>
           <div class="space-y-2 text-sm border-b border-white/15 pb-4" id="calc-breakdown"></div>
           <div class="flex justify-between items-center pt-1">
@@ -581,17 +686,17 @@
 
     <!-- 8. SHIPMENT & TICKET TRACKER -->
     <section id="tab-tracker" class="page-section hidden space-y-5">
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
+      <div class="ly-spotlight-card bg-white rounded-2xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-xl font-black text-[#0B1D33] flex items-center gap-2">
-            <i data-lucide="package-search" class="w-5 h-5 text-[#0E747A]"></i>
+            <i data-lucide="package-search" class="w-5 h-5 text-[#0B6E4F]"></i>
             <span data-i18n="tracker_title">تتبع الشحنات والتذاكر</span>
           </h2>
-          <button onclick="generateDemoShipment()" class="bg-[#C9A86A] text-[#06101E] px-4 py-2 rounded-xl text-xs font-extrabold hover:bg-[#DFC593] active:scale-95 transition" data-i18n="btn_gen_demo">توليد رقم تتبع تجريبي</button>
+          <button onclick="generateDemoShipment()" class="ly-btn-shimmer bg-[#C9A86A] text-[#06101E] px-4 py-2 rounded-xl text-xs font-extrabold hover:bg-[#DFC593] active:scale-95 transition" data-i18n="btn_gen_demo">توليد رقم تتبع تجريبي</button>
         </div>
         <div class="flex flex-wrap gap-2">
-          <input id="tracker-input" type="text" placeholder="LGA-20261001" class="flex-1 min-w-[200px] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0E747A]" />
-          <button onclick="trackShipment()" class="bg-[#0B1D33] text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-[#0E747A] active:scale-95 transition" data-i18n="btn_track">تتبع الآن</button>
+          <input id="tracker-input" type="text" placeholder="LGA-20261001" class="flex-1 min-w-[200px] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6E4F]" />
+          <button onclick="trackShipment()" class="ly-btn-shimmer bg-[#0B1D33] text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-[#0B6E4F] active:scale-95 transition" data-i18n="btn_track">تتبع الآن</button>
         </div>
         <div id="tracker-result" class="pt-2"></div>
       </div>
@@ -600,8 +705,11 @@
   </main>
 
   <!-- Footer -->
-  <footer class="bg-[#06101E] text-white/75 border-t border-[#C9A86A]/30 py-4 px-4 text-center text-xs">
-    <p id="footer-text">© 2026 البوابة الإلكترونية الموحدة | ليبيا بوابة أفريقيا — جميع الحقوق محفوظة</p>
+  <footer class="bg-[#06101E] text-white/75 border-t border-[#C9A86A]/30 relative z-10">
+    <div class="libyan-identity-ribbon"></div>
+    <div class="py-4 px-4 text-center text-xs">
+      <p id="footer-text">© 2026 البوابة الإلكترونية الموحدة | ليبيا بوابة أفريقيا — جميع الحقوق محفوظة</p>
+    </div>
   </footer>
 
   <!-- Booking Modal -->
@@ -622,11 +730,11 @@
         </div>
         <div class="bg-[#F5F2EB] p-3.5 rounded-xl flex justify-between items-center">
           <span class="font-bold text-xs" data-i18n="lbl_total">الإجمالي المستحق</span>
-          <span id="book-total-display" class="font-black text-[#0E747A] text-lg">$0</span>
+          <span id="book-total-display" class="font-black text-[#0B6E4F] text-lg">$0</span>
         </div>
       </div>
       <div class="flex gap-2 pt-2">
-        <button onclick="confirmBooking()" class="flex-1 bg-[#0B1D33] text-white py-2.5 rounded-xl font-bold hover:bg-[#0E747A] transition" data-i18n="btn_confirm">تأكيد الحجز</button>
+        <button onclick="confirmBooking()" class="ly-btn-shimmer flex-1 bg-[#0B1D33] text-white py-2.5 rounded-xl font-bold hover:bg-[#0B6E4F] transition" data-i18n="btn_confirm">تأكيد الحجز</button>
         <button onclick="closeModal('booking-modal')" class="px-4 py-2.5 rounded-xl border border-slate-300 font-semibold" data-i18n="btn_cancel">إلغاء</button>
       </div>
     </div>
@@ -664,6 +772,15 @@
     let labelsVisible = true;
     let routesVisible = true;
     let markerRefs = {};
+
+    /* Spotlight pointer tracking */
+    document.addEventListener('pointermove', (e) => {
+      const card = e.target.closest('.ly-spotlight-card');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+      card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+    });
 
     const i18n = {
       ar: {
@@ -836,17 +953,15 @@
     ];
 
     const corridors = [
-      // Maritime Routes (Teal)
-      { mode: 'sea', coords: [[32.9056, 13.1875], [35.8989, 14.5146], [41.9028, 12.4964]] }, // Tripoli -> Valletta -> Rome
-      { mode: 'sea', coords: [[32.3712, 15.2225], [35.8989, 14.5146]] }, // Misrata -> Valletta
-      { mode: 'sea', coords: [[32.1167, 20.0667], [37.9420, 23.6462]] }, // Benghazi -> Piraeus
-      { mode: 'sea', coords: [[32.9278, 12.1125], [36.8065, 10.1815]] }, // Zuwara -> Tunis
-      // Land Corridors (Gold)
-      { mode: 'land', coords: [[32.3712, 15.2225], [27.0377, 14.4283], [22.6833, 14.2167]] }, // Misrata -> Sabha -> Tummo
-      { mode: 'land', coords: [[32.1167, 20.0667], [24.1989, 23.2908]] }, // Benghazi -> Kufra
-      { mode: 'land', coords: [[32.0736, 23.9764], [31.5472, 25.0417], [30.0444, 31.2357]] }, // Tobruk -> Musaid -> Cairo
-      { mode: 'land', coords: [[32.9056, 13.1875], [30.1333, 9.4833]] }, // Tripoli -> Ghadames
-      { mode: 'land', coords: [[32.9278, 12.1125], [33.1475, 11.5642], [36.8065, 10.1815]] } // Zuwara -> Ras Ajdir -> Tunis
+      { mode: 'sea', coords: [[32.9056, 13.1875], [35.8989, 14.5146], [41.9028, 12.4964]] },
+      { mode: 'sea', coords: [[32.3712, 15.2225], [35.8989, 14.5146]] },
+      { mode: 'sea', coords: [[32.1167, 20.0667], [37.9420, 23.6462]] },
+      { mode: 'sea', coords: [[32.9278, 12.1125], [36.8065, 10.1815]] },
+      { mode: 'land', coords: [[32.3712, 15.2225], [27.0377, 14.4283], [22.6833, 14.2167]] },
+      { mode: 'land', coords: [[32.1167, 20.0667], [24.1989, 23.2908]] },
+      { mode: 'land', coords: [[32.0736, 23.9764], [31.5472, 25.0417], [30.0444, 31.2357]] },
+      { mode: 'land', coords: [[32.9056, 13.1875], [30.1333, 9.4833]] },
+      { mode: 'land', coords: [[32.9278, 12.1125], [33.1475, 11.5642], [36.8065, 10.1815]] }
     ];
 
     const tripsData = [
@@ -859,26 +974,21 @@
     ];
 
     function safeGetStorage(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (e) { return fallback; }
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
     }
     function safeSetStorage(key, value) {
       try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
     }
 
     function formatPrice(usd) {
-      if (currentCurrency === 'USD') {
-        return `$${usd.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-      }
+      if (currentCurrency === 'USD') return `$${usd.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
       return `${(usd * EXCHANGE_RATE).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} LYD`;
     }
 
     function showToast(msg, type = 'success') {
       const container = document.getElementById('toast-container');
       const div = document.createElement('div');
-      div.className = `toast-enter px-4 py-3 rounded-xl shadow-xl text-sm font-bold text-white flex items-center gap-2 ${type === 'error' ? 'bg-red-600' : 'bg-[#06101E] border border-[#C9A86A]'}`;
+      div.className = `toast-enter px-4 py-3 rounded-xl shadow-xl text-sm font-bold text-white flex items-center gap-2 ${type === 'error' ? 'bg-[#A61C2E]' : 'bg-[#06101E] border border-[#C9A86A]'}`;
       div.innerHTML = `<span>${msg}</span>`;
       container.appendChild(div);
       setTimeout(() => {
@@ -977,7 +1087,6 @@
       });
     }
 
-    /* ---------- INTERACTIVE MAP ---------- */
     function createPulseIcon(color) {
       return L.divIcon({
         className: 'custom-pulse-icon',
@@ -1017,9 +1126,7 @@
         if (el) el.textContent = `LAT ${e.latlng.lat.toFixed(4)} | LNG ${e.latlng.lng.toFixed(4)}`;
       });
 
-      window.addEventListener('resize', () => {
-        if (map) map.invalidateSize();
-      });
+      window.addEventListener('resize', () => { if (map) map.invalidateSize(); });
     }
 
     function renderRoutes() {
@@ -1082,28 +1189,18 @@
       }).join('');
     }
 
-    function filterMapMarkers(filter) {
-      renderMapMarkers(filter);
-      renderMapSidebar(filter);
-    }
-
+    function filterMapMarkers(filter) { renderMapMarkers(filter); renderMapSidebar(filter); }
     function toggleRoutesLayer() {
       if (!map || !routesLayer) return;
-      if (routesVisible) map.removeLayer(routesLayer);
-      else routesLayer.addTo(map);
+      if (routesVisible) map.removeLayer(routesLayer); else routesLayer.addTo(map);
       routesVisible = !routesVisible;
     }
-
     function toggleLabelsLayer() {
       if (!map || !labelsLayer) return;
-      if (labelsVisible) map.removeLayer(labelsLayer);
-      else labelsLayer.addTo(map);
+      if (labelsVisible) map.removeLayer(labelsLayer); else labelsLayer.addTo(map);
       labelsVisible = !labelsVisible;
     }
-
-    function resetMapView() {
-      if (map) map.flyTo([31.2, 16.5], 5, { duration: 1.0 });
-    }
+    function resetMapView() { if (map) map.flyTo([31.2, 16.5], 5, { duration: 1.0 }); }
 
     function flyToLocation(lat, lng, id) {
       switchTab('map', () => {
@@ -1111,15 +1208,12 @@
           if (map) {
             map.invalidateSize();
             map.flyTo([lat, lng], 9, { duration: 1.2 });
-            if (id && markerRefs[id]) {
-              setTimeout(() => markerRefs[id].openPopup(), 900);
-            }
+            if (id && markerRefs[id]) setTimeout(() => markerRefs[id].openPopup(), 900);
           }
         }, 180);
       });
     }
 
-    /* ---------- OTHER MODULES ---------- */
     function renderTrips() {
       const q = (document.getElementById('trip-search')?.value || '').toLowerCase();
       const mode = document.getElementById('trip-mode-filter')?.value || 'all';
@@ -1129,10 +1223,10 @@
       });
 
       document.getElementById('trips-grid').innerHTML = filtered.map(tr => `
-        <div class="lift-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 flex flex-col justify-between gap-4">
+        <div class="ly-spotlight-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 flex flex-col justify-between gap-4">
           <div>
             <div class="flex justify-between items-center mb-2">
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#0E747A]/15 text-[#0E747A]">${i18n[currentLang]['mode_' + tr.mode]}</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#0B6E4F]/15 text-[#0B6E4F]">${i18n[currentLang]['mode_' + tr.mode]}</span>
               <span class="text-xs text-slate-500 font-semibold">${tr.date}</span>
             </div>
             <h3 class="font-extrabold text-[#0B1D33]">${currentLang === 'ar' ? tr.ar : tr.en}</h3>
@@ -1142,25 +1236,25 @@
               <div class="text-lg font-black text-[#0B1D33]">${formatPrice(tr.priceUsd)}</div>
               <div class="text-[11px] text-slate-500">${currentLang === 'ar' ? 'المقاعد/السعة:' : 'Capacity:'} ${tr.seats}</div>
             </div>
-            <button onclick="openBookingModal('${tr.id}')" class="bg-[#0B1D33] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[#0E747A] active:scale-95 transition">${i18n[currentLang].book_now}</button>
+            <button onclick="openBookingModal('${tr.id}')" class="ly-btn-shimmer bg-[#0B1D33] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[#0B6E4F] active:scale-95 transition">${i18n[currentLang].book_now}</button>
           </div>
         </div>
       `).join('');
 
       document.getElementById('dashboard-trips').innerHTML = tripsData.slice(0, 4).map(tr => `
-        <div class="lift-card p-3.5 rounded-xl bg-[#F5F2EB] border border-[#0B1D33]/10 flex items-center justify-between gap-2">
+        <div class="ly-spotlight-card p-3.5 rounded-xl bg-[#F5F2EB] border border-[#0B1D33]/10 flex items-center justify-between gap-2">
           <div>
             <div class="font-bold text-xs sm:text-sm text-[#0B1D33]">${currentLang === 'ar' ? tr.ar : tr.en}</div>
             <div class="text-[11px] text-slate-600 font-semibold">${tr.date} • ${formatPrice(tr.priceUsd)}</div>
           </div>
-          <button onclick="openBookingModal('${tr.id}')" class="bg-[#C9A86A] text-[#06101E] px-3 py-1.5 rounded-lg text-xs font-extrabold active:scale-95 transition shrink-0">${i18n[currentLang].book_now}</button>
+          <button onclick="openBookingModal('${tr.id}')" class="ly-btn-shimmer bg-[#C9A86A] text-[#06101E] px-3 py-1.5 rounded-lg text-xs font-extrabold active:scale-95 transition shrink-0">${i18n[currentLang].book_now}</button>
         </div>
       `).join('');
     }
 
     function renderPorts() {
       document.getElementById('ports-grid').innerHTML = portsData.map(p => `
-        <div class="lift-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 space-y-3">
+        <div class="ly-spotlight-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-extrabold text-[#0B1D33]">${currentLang === 'ar' ? p.ar : p.en}</h3>
             <span class="bg-[#0B1D33] text-[#DFC593] text-xs font-bold px-2.5 py-0.5 rounded-lg">${p.code}</span>
@@ -1171,14 +1265,14 @@
             <div><strong>${currentLang === 'ar' ? 'الدوام:' : 'Hours:'}</strong> ${p.hours}</div>
             <div><strong>${currentLang === 'ar' ? 'الدور:' : 'Role:'}</strong> ${currentLang === 'ar' ? p.roleAr : p.roleEn}</div>
           </div>
-          <button onclick="flyToLocation(${p.lat}, ${p.lng}, '${p.id}')" class="w-full bg-[#0E747A] text-white py-2.5 rounded-xl text-xs font-bold hover:opacity-95 active:scale-95 transition">${i18n[currentLang].view_on_map}</button>
+          <button onclick="flyToLocation(${p.lat}, ${p.lng}, '${p.id}')" class="ly-btn-shimmer w-full bg-[#0B6E4F] text-white py-2.5 rounded-xl text-xs font-bold hover:opacity-95 active:scale-95 transition">${i18n[currentLang].view_on_map}</button>
         </div>
       `).join('');
     }
 
     function renderBorders() {
       document.getElementById('borders-grid').innerHTML = bordersData.map(b => `
-        <div class="lift-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 space-y-3">
+        <div class="ly-spotlight-card bg-white rounded-2xl p-5 shadow-sm border border-[#0B1D33]/10 space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-extrabold text-[#0B1D33]">${currentLang === 'ar' ? b.ar : b.en}</h3>
             <span class="bg-[#C9A86A]/25 text-[#0B1D33] text-xs font-bold px-2.5 py-0.5 rounded-lg">${currentLang === 'ar' ? b.statusAr : b.statusEn}</span>
@@ -1188,7 +1282,7 @@
             <div><strong>${currentLang === 'ar' ? 'ساعات العمل:' : 'Hours:'}</strong> ${b.hours}</div>
             <div><strong>${currentLang === 'ar' ? 'الإحداثيات:' : 'Coords:'}</strong> ${b.lat.toFixed(4)}, ${b.lng.toFixed(4)}</div>
           </div>
-          <button onclick="flyToLocation(${b.lat}, ${b.lng}, '${b.id}')" class="w-full bg-[#0B1D33] text-white py-2.5 rounded-xl text-xs font-bold hover:bg-[#0E747A] active:scale-95 transition">${i18n[currentLang].view_on_map}</button>
+          <button onclick="flyToLocation(${b.lat}, ${b.lng}, '${b.id}')" class="ly-btn-shimmer w-full bg-[#0B1D33] text-white py-2.5 rounded-xl text-xs font-bold hover:bg-[#0B6E4F] active:scale-95 transition">${i18n[currentLang].view_on_map}</button>
         </div>
       `).join('');
     }
@@ -1226,9 +1320,7 @@
       closeModal('booking-modal');
       showToast(currentLang === 'ar' ? `تم الحجز بنجاح! الرقم: ${ref}` : `Booked! Ref: ${ref}`);
     }
-    function updateBookingsCount() {
-      document.getElementById('bookings-count').textContent = safeGetStorage('bookings', []).length;
-    }
+    function updateBookingsCount() { document.getElementById('bookings-count').textContent = safeGetStorage('bookings', []).length; }
     function openBookingsModal() {
       const bookings = safeGetStorage('bookings', []);
       const container = document.getElementById('bookings-list-content');
@@ -1238,7 +1330,7 @@
         container.innerHTML = bookings.map(b => `
           <div class="p-3.5 rounded-xl bg-[#F5F2EB] border border-[#0B1D33]/10 flex justify-between items-center gap-2">
             <div>
-              <div class="text-xs font-extrabold text-[#0E747A]">${b.ref}</div>
+              <div class="text-xs font-extrabold text-[#0B6E4F]">${b.ref}</div>
               <div class="font-bold text-sm text-[#0B1D33]">${currentLang === 'ar' ? b.titleAr : b.titleEn}</div>
               <div class="text-xs text-slate-500">${b.name} • x${b.qty} • ${formatPrice(b.totalUsd)}</div>
             </div>
@@ -1273,10 +1365,7 @@
     function fillDemoRef() { document.getElementById('quick-track-input').value = 'LGA-20261001'; }
     function quickTrack() {
       const ref = document.getElementById('quick-track-input').value.trim();
-      switchTab('tracker', () => {
-        document.getElementById('tracker-input').value = ref || 'LGA-20261001';
-        trackShipment();
-      });
+      switchTab('tracker', () => { document.getElementById('tracker-input').value = ref || 'LGA-20261001'; trackShipment(); });
     }
     function generateDemoShipment() {
       const ref = 'LGA-2026' + Math.floor(1000 + Math.random() * 9000);
@@ -1293,7 +1382,7 @@
       const container = document.getElementById('tracker-result');
 
       if (!found) {
-        container.innerHTML = `<div class="p-4 rounded-xl bg-red-50 text-red-700 text-sm font-semibold">${currentLang === 'ar' ? 'لم يتم العثور على الرقم المرجعي.' : 'Reference number not found.'}</div>`;
+        container.innerHTML = `<div class="p-4 rounded-xl bg-red-50 text-[#A61C2E] text-sm font-semibold">${currentLang === 'ar' ? 'لم يتم العثور على الرقم المرجعي.' : 'Reference number not found.'}</div>`;
         return;
       }
 
@@ -1305,13 +1394,13 @@
         <div class="p-5 rounded-2xl bg-[#F5F2EB] border border-[#0B1D33]/10 space-y-4">
           <div class="flex justify-between items-center">
             <div>
-              <div class="text-xs font-extrabold text-[#0E747A]">${found.ref}</div>
+              <div class="text-xs font-extrabold text-[#0B6E4F]">${found.ref}</div>
               <div class="font-extrabold text-[#0B1D33]">${currentLang === 'ar' ? found.titleAr : found.titleEn}</div>
             </div>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             ${stages.map((st, idx) => `
-              <div class="p-3 rounded-xl text-center text-xs font-bold transition-all duration-300 ${idx + 1 <= found.statusStage ? 'bg-[#0E747A] text-white shadow' : 'bg-white text-slate-400 border'}">
+              <div class="p-3 rounded-xl text-center text-xs font-bold transition-all duration-300 ${idx + 1 <= found.statusStage ? 'bg-[#0B6E4F] text-white shadow' : 'bg-white text-slate-400 border'}">
                 ${idx + 1}. ${st}
               </div>
             `).join('')}
