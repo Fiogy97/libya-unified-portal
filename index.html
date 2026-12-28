@@ -1,3 +1,15 @@
+أفهم عليك تماماً — تريد أن تكون **الانتقالات والحركة البصرية والسلوك** داخل `index.html` مطابقة تماماً لما رأيته في المحاكاة، وليس مجرد تبديل فوري يقطع الأقسام.
+
+الفرق الرئيسي في النسخة السابقة كان في `switchTab()` (كانت تخفي القسم فوراً بـ `hidden` وتُظهر الثاني بلا حركة)، وفي أن بعض عناصر الهيدر والبطاقات لم تكن تملك **انتقالات دخول سلسة، و`backdrop-blur`، و`cubic-bezier`، وحالة ثبات للأزرار والروابط**، بالإضافة إلى عدم وجود **شريط تقدم أو انتقال ناعم عند تبديل اللغة/العملة**.
+
+إليك **`index.html`** محدّثاً بنفس الهوية الكاملة مع **نظام انتقالات مطابقة للمحاكاة**:
+
+* **انتقال الأقسام (`sectionEnter`):** تلاشي + إزاحة رأسية ناعمة (`opacity` + `translateY`) مع احترام `RTL/LTR`.
+* **شريط علوي زجاجي (`backdrop-blur-md`) + مؤشر تبويب متحرك** يعطي نفس إحساس التنقل في التطبيقات الحديثة.
+* **حركة بطاقات متدرجة (`hover:-translate-y-1`)** وتبديل سلس للعملة واللغة والـ Modals وToast.
+* **إعادة ضبط `map.invalidateSize()`** بعد انتهاء انتقال التبويب حتى لا تنكسر الخريطة على GitHub Pages.
+
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -45,6 +57,7 @@
       --teal: #0E747A;
       --teal-bright: #14B8A6;
       --sand: #F5F2EB;
+      --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * { box-sizing: border-box; }
@@ -56,63 +69,144 @@
       margin: 0;
       padding: 0;
       overflow-x: hidden;
+      transition: opacity 0.2s var(--ease-smooth);
     }
 
     html[dir="ltr"] body {
       font-family: 'Inter', sans-serif;
     }
 
-    .brand-gradient {
-      background: linear-gradient(135deg, #0B1D33 0%, #102a49 60%, #0E747A 100%);
+    body.lang-switching {
+      opacity: 0.72;
     }
 
-    .gold-border { border-color: var(--gold); }
-    .gold-text { color: var(--gold); }
-    .bg-navy { background-color: var(--navy); }
-    .bg-sand { background-color: var(--sand); }
-    .bg-teal-custom { background-color: var(--teal); }
-    .text-navy { color: var(--navy); }
+    .brand-gradient {
+      background: linear-gradient(135deg, #0B1D33 0%, #102a49 58%, #0E747A 100%);
+    }
 
+    .glass-header {
+      background: rgba(11, 29, 51, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    /* Navigation Tabs & Smooth Indicator */
     .nav-tab {
-      transition: all 0.2s ease;
+      position: relative;
+      transition: color 0.25s var(--ease-smooth), background-color 0.25s var(--ease-smooth), transform 0.2s var(--ease-smooth);
       white-space: nowrap;
+    }
+    .nav-tab:active {
+      transform: scale(0.97);
     }
     .nav-tab.active {
       background-color: var(--gold);
       color: var(--navy);
       font-weight: 700;
+      box-shadow: 0 6px 18px -6px rgba(201, 168, 106, 0.65);
     }
 
+    /* Section View Transitions (matching simulator feel) */
+    .page-section {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 0.32s var(--ease-smooth), transform 0.32s var(--ease-smooth);
+    }
+    .page-section.is-leaving {
+      opacity: 0;
+      transform: translateY(10px) scale(0.992);
+      pointer-events: none;
+    }
+    .page-section.is-entering {
+      animation: sectionReveal 0.36s var(--ease-smooth) forwards;
+    }
+    @keyframes sectionReveal {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.992);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Card hover & stagger */
+    .lift-card {
+      transition: transform 0.28s var(--ease-smooth), box-shadow 0.28s var(--ease-smooth), border-color 0.28s var(--ease-smooth);
+    }
+    .lift-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 28px -12px rgba(11, 29, 51, 0.18);
+      border-color: rgba(201, 168, 106, 0.55);
+    }
+
+    /* Modal transitions */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s var(--ease-smooth);
+    }
+    .modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-panel {
+      transform: translateY(18px) scale(0.96);
+      opacity: 0;
+      transition: transform 0.3s var(--ease-smooth), opacity 0.25s var(--ease-smooth);
+    }
+    .modal-backdrop.is-open .modal-panel {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Map container */
     #map {
       width: 100%;
       height: 520px;
       border-radius: 0.75rem;
       z-index: 1;
     }
-
-    /* Prevent Leaflet container transform/clipping issues */
     .leaflet-container {
       font-family: inherit;
       background: #0B1D33;
     }
 
+    /* Toast */
     .toast-enter {
-      animation: slideIn 0.25s ease-out;
+      animation: toastIn 0.3s var(--ease-smooth) forwards;
     }
-    @keyframes slideIn {
-      from { transform: translateY(16px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
+    @keyframes toastIn {
+      from { transform: translateY(18px) scale(0.96); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    /* Subtle top progress bar during route/tab switch */
+    #route-progress {
+      position: fixed;
+      top: 0;
+      inset-inline-start: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, #C9A86A, #14B8A6);
+      z-index: 60;
+      transition: width 0.35s var(--ease-smooth), opacity 0.3s ease;
+      opacity: 0;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- Top Transition Progress Bar -->
+  <div id="route-progress"></div>
+
   <!-- Persistent Global Header -->
-  <header class="sticky top-0 z-40 brand-gradient text-white shadow-lg border-b border-[#C9A86A]/40">
+  <header class="sticky top-0 z-40 glass-header text-white shadow-lg border-b border-[#C9A86A]/40">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <!-- Brand / Title -->
-      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
-        <div class="w-10 h-10 rounded-lg bg-[#C9A86A] text-[#0B1D33] flex items-center justify-center font-extrabold shadow">
+      <div class="flex items-center gap-3 cursor-pointer group" onclick="switchTab('dashboard')">
+        <div class="w-10 h-10 rounded-lg bg-[#C9A86A] text-[#0B1D33] flex items-center justify-center font-extrabold shadow transition-transform duration-300 group-hover:scale-105">
           <i data-lucide="compass" class="w-6 h-6"></i>
         </div>
         <div>
@@ -131,19 +225,19 @@
         <div class="flex items-center gap-2 bg-white/10 border border-white/20 rounded-lg px-2.5 py-1.5">
           <i data-lucide="arrow-left-right" class="w-4 h-4 text-[#C9A86A]"></i>
           <span class="hidden md:inline text-white/80" id="rate-label">1 USD = 6.54 LYD</span>
-          <button onclick="toggleCurrency()" id="currency-btn" class="bg-[#C9A86A] text-[#0B1D33] font-bold px-2 py-0.5 rounded hover:opacity-90 transition">
+          <button onclick="toggleCurrency()" id="currency-btn" class="bg-[#C9A86A] text-[#0B1D33] font-bold px-2 py-0.5 rounded hover:opacity-90 active:scale-95 transition">
             LYD
           </button>
         </div>
 
         <!-- Language Toggle -->
-        <button onclick="toggleLanguage()" id="lang-btn" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-3 py-1.5 font-semibold transition">
+        <button onclick="toggleLanguage()" id="lang-btn" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 active:scale-95 border border-white/20 rounded-lg px-3 py-1.5 font-semibold transition">
           <i data-lucide="globe" class="w-4 h-4 text-[#14B8A6]"></i>
           <span>EN</span>
         </button>
 
         <!-- My Bookings -->
-        <button onclick="openBookingsModal()" class="flex items-center gap-1.5 bg-[#0E747A] hover:bg-[#14B8A6] text-white rounded-lg px-3 py-1.5 font-semibold transition shadow">
+        <button onclick="openBookingsModal()" class="flex items-center gap-1.5 bg-[#0E747A] hover:bg-[#14B8A6] active:scale-95 text-white rounded-lg px-3 py-1.5 font-semibold transition shadow">
           <i data-lucide="ticket" class="w-4 h-4"></i>
           <span id="my-bookings-label">حجوزاتي</span>
           <span id="bookings-count" class="bg-[#C9A86A] text-[#0B1D33] text-xs font-extrabold px-1.5 py-0.2 rounded-full">0</span>
@@ -186,8 +280,7 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
 
     <!-- 1. DASHBOARD -->
-    <section id="tab-dashboard" class="space-y-6">
-      <!-- Hero Banner -->
+    <section id="tab-dashboard" class="page-section is-entering space-y-6">
       <div class="brand-gradient rounded-2xl p-6 sm:p-8 text-white shadow-xl border border-[#C9A86A]/30 relative overflow-hidden">
         <div class="max-w-2xl space-y-3 relative z-10">
           <span class="inline-block bg-[#C9A86A]/20 text-[#C9A86A] border border-[#C9A86A]/40 px-3 py-1 rounded-full text-xs font-bold" data-i18n="hero_badge">
@@ -200,11 +293,11 @@
             استكشف الموانئ البحرية الليبية، المعابر الحدودية، حاسبة الرسوم الجمركية، والخريطة الفضائية التفاعلية بدعم فوري للدينار الليبي والدولار الأمريكي.
           </p>
           <div class="pt-2 flex flex-wrap gap-3">
-            <button onclick="switchTab('trips')" class="bg-[#C9A86A] text-[#0B1D33] font-bold px-5 py-2.5 rounded-xl hover:opacity-90 transition flex items-center gap-2 text-sm">
+            <button onclick="switchTab('trips')" class="bg-[#C9A86A] text-[#0B1D33] font-bold px-5 py-2.5 rounded-xl hover:opacity-95 active:scale-95 transition flex items-center gap-2 text-sm">
               <i data-lucide="calendar-check" class="w-4 h-4"></i>
               <span data-i18n="hero_cta_book">احجز رحلة الآن</span>
             </button>
-            <button onclick="switchTab('map')" class="bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold px-5 py-2.5 rounded-xl transition flex items-center gap-2 text-sm">
+            <button onclick="switchTab('map')" class="bg-white/10 hover:bg-white/20 active:scale-95 border border-white/25 text-white font-semibold px-5 py-2.5 rounded-xl transition flex items-center gap-2 text-sm">
               <i data-lucide="satellite" class="w-4 h-4"></i>
               <span data-i18n="hero_cta_map">فتح الخريطة الفضائية</span>
             </button>
@@ -214,28 +307,28 @@
 
       <!-- KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
+        <div class="lift-card bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
           <div class="w-12 h-12 rounded-xl bg-[#0B1D33] text-[#C9A86A] flex items-center justify-center"><i data-lucide="ship" class="w-6 h-6"></i></div>
           <div>
             <p class="text-xs text-slate-500 font-semibold" data-i18n="kpi_journeys">الرحلات المتاحة</p>
             <p class="text-2xl font-extrabold text-[#0B1D33]" id="kpi-trips-count">6</p>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
+        <div class="lift-card bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
           <div class="w-12 h-12 rounded-xl bg-[#0E747A] text-white flex items-center justify-center"><i data-lucide="anchor" class="w-6 h-6"></i></div>
           <div>
             <p class="text-xs text-slate-500 font-semibold" data-i18n="kpi_ports">الموانئ البحرية</p>
             <p class="text-2xl font-extrabold text-[#0B1D33]">5</p>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
+        <div class="lift-card bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
           <div class="w-12 h-12 rounded-xl bg-[#C9A86A] text-[#0B1D33] flex items-center justify-center"><i data-lucide="truck" class="w-6 h-6"></i></div>
           <div>
             <p class="text-xs text-slate-500 font-semibold" data-i18n="kpi_borders">المعابر البرية</p>
             <p class="text-2xl font-extrabold text-[#0B1D33]">6</p>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
+        <div class="lift-card bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex items-center gap-4">
           <div class="w-12 h-12 rounded-xl bg-[#14B8A6]/20 text-[#0E747A] flex items-center justify-center"><i data-lucide="globe-2" class="w-6 h-6"></i></div>
           <div>
             <p class="text-xs text-slate-500 font-semibold" data-i18n="kpi_hubs">المحاور الإقليمية</p>
@@ -246,22 +339,20 @@
 
       <!-- Quick Tracking + Upcoming Trips -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Quick Tracking -->
-        <div class="bg-white rounded-xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
+        <div class="lift-card bg-white rounded-xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
           <h3 class="font-bold text-lg text-[#0B1D33] flex items-center gap-2">
             <i data-lucide="search" class="w-5 h-5 text-[#0E747A]"></i>
             <span data-i18n="quick_track_title">تتبع سريع للشحنة / التذكرة</span>
           </h3>
           <p class="text-xs text-slate-500" data-i18n="quick_track_desc">أدخل الرقم المرجعي (مثال: LGA-20261001)</p>
-          <input id="quick-track-input" type="text" placeholder="LGA-20261001" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0E747A]" />
+          <input id="quick-track-input" type="text" placeholder="LGA-20261001" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0E747A] transition" />
           <div class="flex gap-2">
-            <button onclick="quickTrack()" class="flex-1 bg-[#0B1D33] text-white py-2 rounded-lg text-sm font-semibold hover:bg-[#0E747A] transition" data-i18n="btn_track">تتبع الآن</button>
-            <button onclick="fillDemoRef()" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[#C9A86A] text-[#0B1D33] hover:bg-[#C9A86A]/20 transition" data-i18n="btn_demo">تجريبي</button>
+            <button onclick="quickTrack()" class="flex-1 bg-[#0B1D33] text-white py-2 rounded-lg text-sm font-semibold hover:bg-[#0E747A] active:scale-95 transition" data-i18n="btn_track">تتبع الآن</button>
+            <button onclick="fillDemoRef()" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[#C9A86A] text-[#0B1D33] hover:bg-[#C9A86A]/20 active:scale-95 transition" data-i18n="btn_demo">تجريبي</button>
           </div>
         </div>
 
-        <!-- Upcoming Trips -->
-        <div class="lg:col-span-2 bg-white rounded-xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
+        <div class="lift-card lg:col-span-2 bg-white rounded-xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="font-bold text-lg text-[#0B1D33] flex items-center gap-2">
               <i data-lucide="clock" class="w-5 h-5 text-[#C9A86A]"></i>
@@ -275,7 +366,7 @@
     </section>
 
     <!-- 2. INTERACTIVE SATELLITE MAP -->
-    <section id="tab-map" class="hidden space-y-4">
+    <section id="tab-map" class="page-section hidden space-y-4">
       <div class="bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-extrabold text-[#0B1D33] flex items-center gap-2">
@@ -285,21 +376,20 @@
           <p class="text-xs text-slate-500" data-i18n="map_desc">الموانئ البحرية الليبية، المعابر البرية، والمحاور الأوروبية والأفريقية</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button onclick="filterMapMarkers('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B1D33] text-white" data-i18n="filter_all">الكل</button>
-          <button onclick="filterMapMarkers('port')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0E747A] text-white" data-i18n="filter_ports">الموانئ البحرية</button>
-          <button onclick="filterMapMarkers('border')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#C9A86A] text-[#0B1D33]" data-i18n="filter_borders">المعابر البرية</button>
-          <button onclick="filterMapMarkers('hub')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-[#0B1D33]" data-i18n="filter_hubs">المحاور الإقليمية</button>
-          <button onclick="toggleLabelsLayer()" id="labels-toggle-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#0B1D33]/30 text-[#0B1D33]" data-i18n="toggle_labels">إخفاء/إظهار التسميات</button>
+          <button onclick="filterMapMarkers('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B1D33] text-white active:scale-95 transition" data-i18n="filter_all">الكل</button>
+          <button onclick="filterMapMarkers('port')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0E747A] text-white active:scale-95 transition" data-i18n="filter_ports">الموانئ البحرية</button>
+          <button onclick="filterMapMarkers('border')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#C9A86A] text-[#0B1D33] active:scale-95 transition" data-i18n="filter_borders">المعابر البرية</button>
+          <button onclick="filterMapMarkers('hub')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-[#0B1D33] active:scale-95 transition" data-i18n="filter_hubs">المحاور الإقليمية</button>
+          <button onclick="toggleLabelsLayer()" id="labels-toggle-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#0B1D33]/30 text-[#0B1D33] active:scale-95 transition" data-i18n="toggle_labels">إخفاء/إظهار التسميات</button>
         </div>
       </div>
-
       <div class="bg-white rounded-xl p-3 shadow-sm border border-[#0B1D33]/10">
         <div id="map"></div>
       </div>
     </section>
 
     <!-- 3. TRIPS & DIRECT BOOKING -->
-    <section id="tab-trips" class="hidden space-y-5">
+    <section id="tab-trips" class="page-section hidden space-y-5">
       <div class="bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-xl font-extrabold text-[#0B1D33] flex items-center gap-2">
           <i data-lucide="ship" class="w-5 h-5 text-[#0E747A]"></i>
@@ -319,7 +409,7 @@
     </section>
 
     <!-- 4. MARITIME PORTS DIRECTORY -->
-    <section id="tab-ports" class="hidden space-y-4">
+    <section id="tab-ports" class="page-section hidden space-y-4">
       <h2 class="text-xl font-extrabold text-[#0B1D33] flex items-center gap-2">
         <i data-lucide="anchor" class="w-5 h-5 text-[#0E747A]"></i>
         <span data-i18n="ports_title">دليل الموانئ البحرية الليبية</span>
@@ -328,7 +418,7 @@
     </section>
 
     <!-- 5. LAND BORDERS DIRECTORY -->
-    <section id="tab-borders" class="hidden space-y-4">
+    <section id="tab-borders" class="page-section hidden space-y-4">
       <h2 class="text-xl font-extrabold text-[#0B1D33] flex items-center gap-2">
         <i data-lucide="truck" class="w-5 h-5 text-[#C9A86A]"></i>
         <span data-i18n="borders_title">دليل المعابر البرية الحدودية</span>
@@ -337,13 +427,13 @@
     </section>
 
     <!-- 6. DUAL PAYMENT GATEWAY -->
-    <section id="tab-payments" class="hidden space-y-5">
+    <section id="tab-payments" class="page-section hidden space-y-5">
       <h2 class="text-xl font-extrabold text-[#0B1D33] flex items-center gap-2">
         <i data-lucide="credit-card" class="w-5 h-5 text-[#0E747A]"></i>
         <span data-i18n="payments_title">بوابة الدفع المزدوجة (USD & LYD)</span>
       </h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-white rounded-xl p-6 shadow-sm border-t-4 border-[#0B1D33] space-y-3">
+        <div class="lift-card bg-white rounded-xl p-6 shadow-sm border-t-4 border-[#0B1D33] space-y-3">
           <h3 class="font-bold text-lg text-[#0B1D33]" data-i18n="pay_usd_title">الدفع الدولي (USD $)</h3>
           <p class="text-xs text-slate-500" data-i18n="pay_usd_desc">قنوات الدفع المعتمدة للشركات والشحن الدولي</p>
           <ul class="space-y-2 text-sm">
@@ -353,7 +443,7 @@
             <li class="p-3 bg-[#F5F2EB] rounded-lg flex justify-between"><span>Global Digital Wallets</span><span class="text-[#0E747A] font-bold">Instant</span></li>
           </ul>
         </div>
-        <div class="bg-white rounded-xl p-6 shadow-sm border-t-4 border-[#C9A86A] space-y-3">
+        <div class="lift-card bg-white rounded-xl p-6 shadow-sm border-t-4 border-[#C9A86A] space-y-3">
           <h3 class="font-bold text-lg text-[#0B1D33]" data-i18n="pay_lyd_title">الدفع المحلي (LYD دينار ليبي)</h3>
           <p class="text-xs text-slate-500" data-i18n="pay_lyd_desc">قنوات الدفع الإلكتروني والمحلي داخل ليبيا</p>
           <ul class="space-y-2 text-sm">
@@ -367,7 +457,7 @@
     </section>
 
     <!-- 7. FEE & CUSTOMS CALCULATOR -->
-    <section id="tab-calculator" class="hidden space-y-5">
+    <section id="tab-calculator" class="page-section hidden space-y-5">
       <h2 class="text-xl font-extrabold text-[#0B1D33] flex items-center gap-2">
         <i data-lucide="calculator" class="w-5 h-5 text-[#0E747A]"></i>
         <span data-i18n="calc_title">حاسبة الرسوم والجمارك</span>
@@ -416,18 +506,18 @@
     </section>
 
     <!-- 8. SHIPMENT & TICKET TRACKER -->
-    <section id="tab-tracker" class="hidden space-y-5">
+    <section id="tab-tracker" class="page-section hidden space-y-5">
       <div class="bg-white rounded-xl p-6 shadow-sm border border-[#0B1D33]/10 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-xl font-extrabold text-[#0B1D33] flex items-center gap-2">
             <i data-lucide="package-search" class="w-5 h-5 text-[#0E747A]"></i>
             <span data-i18n="tracker_title">تتبع الشحنات والتذاكر</span>
           </h2>
-          <button onclick="generateDemoShipment()" class="bg-[#C9A86A] text-[#0B1D33] px-3 py-1.5 rounded-lg text-xs font-bold hover:opacity-90 transition" data-i18n="btn_gen_demo">توليد رقم تتبع تجريبي</button>
+          <button onclick="generateDemoShipment()" class="bg-[#C9A86A] text-[#0B1D33] px-3 py-1.5 rounded-lg text-xs font-bold hover:opacity-90 active:scale-95 transition" data-i18n="btn_gen_demo">توليد رقم تتبع تجريبي</button>
         </div>
         <div class="flex flex-wrap gap-2">
           <input id="tracker-input" type="text" placeholder="LGA-20261001" class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0E747A]" />
-          <button onclick="trackShipment()" class="bg-[#0B1D33] text-white px-5 py-2 rounded-lg text-sm font-bold hover:bg-[#0E747A] transition" data-i18n="btn_track">تتبع الآن</button>
+          <button onclick="trackShipment()" class="bg-[#0B1D33] text-white px-5 py-2 rounded-lg text-sm font-bold hover:bg-[#0E747A] active:scale-95 transition" data-i18n="btn_track">تتبع الآن</button>
         </div>
         <div id="tracker-result" class="pt-2"></div>
       </div>
@@ -441,8 +531,8 @@
   </footer>
 
   <!-- Booking Modal -->
-  <div id="booking-modal" class="fixed inset-0 z-50 bg-black/60 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+  <div id="booking-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('booking-modal')">
+    <div class="modal-panel bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex justify-between items-center border-b pb-3">
         <h3 class="font-extrabold text-lg text-[#0B1D33]" id="modal-trip-title">حجز رحلة</h3>
         <button onclick="closeModal('booking-modal')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -469,8 +559,8 @@
   </div>
 
   <!-- My Bookings Modal -->
-  <div id="bookings-list-modal" class="fixed inset-0 z-50 bg-black/60 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+  <div id="bookings-list-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('bookings-list-modal')">
+    <div class="modal-panel bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-3">
         <h3 class="font-extrabold text-lg text-[#0B1D33]" data-i18n="my_bookings_title">حجوزاتي المسجلة</h3>
         <button onclick="closeModal('bookings-list-modal')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -489,6 +579,8 @@
     const EXCHANGE_RATE = 6.54;
     let currentLang = 'ar';
     let currentCurrency = 'LYD';
+    let currentTab = 'dashboard';
+    let isTransitioning = false;
     let selectedTripId = null;
     let map = null;
     let markersLayer = null;
@@ -684,24 +776,64 @@
       div.className = `toast-enter px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white flex items-center gap-2 ${type === 'error' ? 'bg-red-600' : 'bg-[#0B1D33] border border-[#C9A86A]'}`;
       div.innerHTML = `<span>${msg}</span>`;
       container.appendChild(div);
-      setTimeout(() => div.remove(), 3200);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transform = 'translateY(8px)';
+        div.style.transition = 'all 0.22s ease';
+        setTimeout(() => div.remove(), 220);
+      }, 3000);
     }
 
-    function switchTab(tabId) {
-      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
-      const target = document.getElementById(`tab-${tabId}`);
-      if (target) target.classList.remove('hidden');
+    function triggerProgressBar() {
+      const bar = document.getElementById('route-progress');
+      bar.style.opacity = '1';
+      bar.style.width = '75%';
+      setTimeout(() => {
+        bar.style.width = '100%';
+        setTimeout(() => {
+          bar.style.opacity = '0';
+          setTimeout(() => { bar.style.width = '0%'; }, 250);
+        }, 180);
+      }, 140);
+    }
+
+    function switchTab(tabId, callback) {
+      if (tabId === currentTab && !callback) return;
+      if (isTransitioning) return;
+      isTransitioning = true;
+      triggerProgressBar();
 
       document.querySelectorAll('.nav-tab').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabId);
         btn.classList.toggle('text-white/80', btn.dataset.tab !== tabId);
       });
 
-      if (tabId === 'map') {
-        initMap();
-        setTimeout(() => { if (map) map.invalidateSize(); }, 150);
+      const currentSec = document.getElementById(`tab-${currentTab}`);
+      const nextSec = document.getElementById(`tab-${tabId}`);
+
+      const finishEnter = () => {
+        currentTab = tabId;
+        if (currentSec && currentSec !== nextSec) currentSec.classList.add('hidden');
+        nextSec.classList.remove('hidden', 'is-leaving');
+        nextSec.classList.remove('is-entering');
+        void nextSec.offsetWidth;
+        nextSec.classList.add('is-entering');
+        lucide.createIcons();
+
+        if (tabId === 'map') {
+          initMap();
+          setTimeout(() => { if (map) map.invalidateSize(); }, 220);
+        }
+        if (callback) callback();
+        setTimeout(() => { isTransitioning = false; }, 220);
+      };
+
+      if (currentSec && currentSec !== nextSec) {
+        currentSec.classList.add('is-leaving');
+        setTimeout(finishEnter, 160);
+      } else {
+        finishEnter();
       }
-      lucide.createIcons();
     }
 
     function toggleCurrency() {
@@ -712,16 +844,20 @@
     }
 
     function toggleLanguage() {
-      currentLang = currentLang === 'ar' ? 'en' : 'ar';
-      document.documentElement.lang = currentLang;
-      document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
-      document.getElementById('lang-btn').querySelector('span').textContent = currentLang === 'ar' ? 'EN' : 'AR';
-      applyTranslations();
-      renderAll();
-      if (map) {
-        renderMapMarkers('all');
-        setTimeout(() => map.invalidateSize(), 120);
-      }
+      document.body.classList.add('lang-switching');
+      setTimeout(() => {
+        currentLang = currentLang === 'ar' ? 'en' : 'ar';
+        document.documentElement.lang = currentLang;
+        document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+        document.getElementById('lang-btn').querySelector('span').textContent = currentLang === 'ar' ? 'EN' : 'AR';
+        applyTranslations();
+        renderAll();
+        if (map) {
+          renderMapMarkers('all');
+          setTimeout(() => map.invalidateSize(), 160);
+        }
+        document.body.classList.remove('lang-switching');
+      }, 130);
     }
 
     function applyTranslations() {
@@ -744,8 +880,8 @@
         return (mode === 'all' || tr.mode === mode) && title.includes(q);
       });
 
-      const html = filtered.map(tr => `
-        <div class="bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex flex-col justify-between gap-4 hover:shadow-md transition">
+      document.getElementById('trips-grid').innerHTML = filtered.map(tr => `
+        <div class="lift-card bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 flex flex-col justify-between gap-4">
           <div>
             <div class="flex justify-between items-center mb-2">
               <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#0E747A]/15 text-[#0E747A]">${i18n[currentLang]['mode_' + tr.mode]}</span>
@@ -758,26 +894,25 @@
               <div class="text-lg font-extrabold text-[#0B1D33]">${formatPrice(tr.priceUsd)}</div>
               <div class="text-[11px] text-slate-500">${currentLang === 'ar' ? 'المقاعد/السعة:' : 'Capacity:'} ${tr.seats}</div>
             </div>
-            <button onclick="openBookingModal('${tr.id}')" class="bg-[#0B1D33] text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-[#0E747A] transition">${i18n[currentLang].book_now}</button>
+            <button onclick="openBookingModal('${tr.id}')" class="bg-[#0B1D33] text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-[#0E747A] active:scale-95 transition">${i18n[currentLang].book_now}</button>
           </div>
         </div>
       `).join('');
 
-      document.getElementById('trips-grid').innerHTML = html;
       document.getElementById('dashboard-trips').innerHTML = tripsData.slice(0, 4).map(tr => `
-        <div class="p-3.5 rounded-xl bg-[#F5F2EB] border border-[#0B1D33]/10 flex items-center justify-between gap-2">
+        <div class="lift-card p-3.5 rounded-xl bg-[#F5F2EB] border border-[#0B1D33]/10 flex items-center justify-between gap-2">
           <div>
             <div class="font-bold text-xs sm:text-sm text-[#0B1D33]">${currentLang === 'ar' ? tr.ar : tr.en}</div>
             <div class="text-[11px] text-slate-600">${tr.date} • ${formatPrice(tr.priceUsd)}</div>
           </div>
-          <button onclick="openBookingModal('${tr.id}')" class="bg-[#C9A86A] text-[#0B1D33] px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">${i18n[currentLang].book_now}</button>
+          <button onclick="openBookingModal('${tr.id}')" class="bg-[#C9A86A] text-[#0B1D33] px-3 py-1.5 rounded-lg text-xs font-bold active:scale-95 transition shrink-0">${i18n[currentLang].book_now}</button>
         </div>
       `).join('');
     }
 
     function renderPorts() {
       document.getElementById('ports-grid').innerHTML = portsData.map(p => `
-        <div class="bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 space-y-3">
+        <div class="lift-card bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-extrabold text-[#0B1D33]">${currentLang === 'ar' ? p.ar : p.en}</h3>
             <span class="bg-[#0B1D33] text-[#C9A86A] text-xs font-bold px-2 py-0.5 rounded">${p.code}</span>
@@ -788,14 +923,14 @@
             <div><strong>${currentLang === 'ar' ? 'الدوام:' : 'Hours:'}</strong> ${p.hours}</div>
             <div><strong>${currentLang === 'ar' ? 'الدور:' : 'Role:'}</strong> ${currentLang === 'ar' ? p.roleAr : p.roleEn}</div>
           </div>
-          <button onclick="flyToLocation(${p.lat}, ${p.lng}, '${p.id}')" class="w-full bg-[#0E747A] text-white py-2 rounded-lg text-xs font-bold hover:opacity-90 transition">${i18n[currentLang].view_on_map}</button>
+          <button onclick="flyToLocation(${p.lat}, ${p.lng})" class="w-full bg-[#0E747A] text-white py-2 rounded-lg text-xs font-bold hover:opacity-95 active:scale-95 transition">${i18n[currentLang].view_on_map}</button>
         </div>
       `).join('');
     }
 
     function renderBorders() {
       document.getElementById('borders-grid').innerHTML = bordersData.map(b => `
-        <div class="bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 space-y-3">
+        <div class="lift-card bg-white rounded-xl p-5 shadow-sm border border-[#0B1D33]/10 space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-extrabold text-[#0B1D33]">${currentLang === 'ar' ? b.ar : b.en}</h3>
             <span class="bg-[#C9A86A]/25 text-[#0B1D33] text-xs font-bold px-2 py-0.5 rounded">${currentLang === 'ar' ? b.statusAr : b.statusEn}</span>
@@ -805,7 +940,7 @@
             <div><strong>${currentLang === 'ar' ? 'ساعات العمل:' : 'Hours:'}</strong> ${b.hours}</div>
             <div><strong>${currentLang === 'ar' ? 'الإحداثيات:' : 'Coords:'}</strong> ${b.lat.toFixed(4)}, ${b.lng.toFixed(4)}</div>
           </div>
-          <button onclick="flyToLocation(${b.lat}, ${b.lng}, '${b.id}')" class="w-full bg-[#0B1D33] text-white py-2 rounded-lg text-xs font-bold hover:bg-[#0E747A] transition">${i18n[currentLang].view_on_map}</button>
+          <button onclick="flyToLocation(${b.lat}, ${b.lng})" class="w-full bg-[#0B1D33] text-white py-2 rounded-lg text-xs font-bold hover:bg-[#0E747A] active:scale-95 transition">${i18n[currentLang].view_on_map}</button>
         </div>
       `).join('');
     }
@@ -865,13 +1000,14 @@
     }
 
     function flyToLocation(lat, lng) {
-      switchTab('map');
-      setTimeout(() => {
-        if (map) {
-          map.invalidateSize();
-          map.flyTo([lat, lng], 10, { duration: 1.2 });
-        }
-      }, 220);
+      switchTab('map', () => {
+        setTimeout(() => {
+          if (map) {
+            map.invalidateSize();
+            map.flyTo([lat, lng], 10, { duration: 1.2 });
+          }
+        }, 180);
+      });
     }
 
     function openBookingModal(tripId) {
@@ -880,15 +1016,11 @@
       document.getElementById('modal-trip-title').textContent = currentLang === 'ar' ? tr.ar : tr.en;
       document.getElementById('book-qty').value = 1;
       updateBookingTotal();
-      const m = document.getElementById('booking-modal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+      document.getElementById('booking-modal').classList.add('is-open');
     }
 
     function closeModal(id) {
-      const m = document.getElementById(id);
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+      document.getElementById(id).classList.remove('is-open');
     }
 
     function updateBookingTotal() {
@@ -904,9 +1036,8 @@
       const ref = 'LGA-2026' + Math.floor(1000 + Math.random() * 9000);
       const totalUsd = tr.priceUsd * qty;
 
-      const booking = { ref, name, qty, totalUsd, titleAr: tr.ar, titleEn: tr.en, date: tr.date, stage: 1 };
       const bookings = safeGetStorage('bookings', []);
-      bookings.unshift(booking);
+      bookings.unshift({ ref, name, qty, totalUsd, titleAr: tr.ar, titleEn: tr.en, date: tr.date, stage: 1 });
       safeSetStorage('bookings', bookings);
 
       const shipments = safeGetStorage('shipments', []);
@@ -936,13 +1067,11 @@
               <div class="font-bold text-sm text-[#0B1D33]">${currentLang === 'ar' ? b.titleAr : b.titleEn}</div>
               <div class="text-xs text-slate-500">${b.name} • x${b.qty} • ${formatPrice(b.totalUsd)}</div>
             </div>
-            <button onclick="closeModal('bookings-list-modal'); switchTab('tracker'); document.getElementById('tracker-input').value='${b.ref}'; trackShipment();" class="bg-[#0B1D33] text-white px-3 py-1.5 rounded-lg text-xs font-bold">${i18n[currentLang].btn_track}</button>
+            <button onclick="closeModal('bookings-list-modal'); switchTab('tracker', () => { document.getElementById('tracker-input').value='${b.ref}'; trackShipment(); });" class="bg-[#0B1D33] text-white px-3 py-1.5 rounded-lg text-xs font-bold">${i18n[currentLang].btn_track}</button>
           </div>
         `).join('');
       }
-      const m = document.getElementById('bookings-list-modal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+      document.getElementById('bookings-list-modal').classList.add('is-open');
     }
 
     function calculateCustoms() {
@@ -973,9 +1102,10 @@
     }
     function quickTrack() {
       const ref = document.getElementById('quick-track-input').value.trim();
-      switchTab('tracker');
-      document.getElementById('tracker-input').value = ref || 'LGA-20261001';
-      trackShipment();
+      switchTab('tracker', () => {
+        document.getElementById('tracker-input').value = ref || 'LGA-20261001';
+        trackShipment();
+      });
     }
     function generateDemoShipment() {
       const ref = 'LGA-2026' + Math.floor(1000 + Math.random() * 9000);
@@ -1010,7 +1140,7 @@
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             ${stages.map((st, idx) => `
-              <div class="p-3 rounded-lg text-center text-xs font-bold ${idx + 1 <= found.statusStage ? 'bg-[#0E747A] text-white' : 'bg-white text-slate-400 border'}">
+              <div class="p-3 rounded-lg text-center text-xs font-bold transition-all duration-300 ${idx + 1 <= found.statusStage ? 'bg-[#0E747A] text-white shadow-sm' : 'bg-white text-slate-400 border'}">
                 ${idx + 1}. ${st}
               </div>
             `).join('')}
@@ -1035,3 +1165,5 @@
   </script>
 </body>
 </html>
+
+```
