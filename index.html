@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>البوابة الإلكترونية الموحدة | ليبيا بوابة أفريقيا</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0B1D33',
+            gold: '#C9A86A',
+            tealMed: '#0E747A',
+            tealBright: '#14B8A6',
+            sand: '#F5F2EB'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --font-ar: 'Cairo', sans-serif;
+      --font-en: 'Inter', sans-serif;
+    }
+    html[lang="ar"] body { font-family: var(--font-ar); }
+    html[lang="en"] body { font-family: var(--font-en); }
+    body { background-color: #F5F2EB; color: #0B1D33; }
+    #map { height: 430px; width: 100%; border-radius: 0.75rem; z-index: 1; }
+    .toast-enter { animation: slideIn 0.25s ease-out; }
+    @keyframes slideIn {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="sticky top-0 z-40 bg-navy text-white border-b border-gold/40 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-gold/20 border border-gold flex items-center justify-center text-gold">
+          <i data-lucide="compass" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 id="portalTitle" class="font-bold text-sm sm:text-base leading-tight">البوابة الإلكترونية الموحدة | ليبيا بوابة أفريقيا</h1>
+          <p id="rateLabel" class="text-xs text-gold">1 USD = 6.54 LYD</p>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+        <button data-section="dashboard" class="nav-btn px-3 py-1.5 rounded-lg bg-gold text-navy font-semibold" data-i18n="navDashboard">لوحة التحكم</button>
+        <button data-section="mapSection" class="nav-btn px-3 py-1.5 rounded-lg hover:bg-white/10" data-i18n="navMap">الخريطة</button>
+        <button data-section="tripsSection" class="nav-btn px-3 py-1.5 rounded-lg hover:bg-white/10" data-i18n="navTrips">الرحلات</button>
+        <button data-section="portsSection" class="nav-btn px-3 py-1.5 rounded-lg hover:bg-white/10" data-i18n="navPorts">الموانئ</button>
+        <button data-section="bordersSection" class="nav-btn px-3 py-1.5 rounded-lg hover:bg-white/10" data-i18n="navBorders">المعابر</button>
+        <button data-section="calculatorSection" class="nav-btn px-3 py-1.5 rounded-lg hover:bg-white/10" data-i18n="navCalc">الرسوم</button>
+        <button data-section="trackerSection" class="nav-btn px-3 py-1.5 rounded-lg hover:bg-white/10" data-i18n="navTracker">التتبع</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <select id="currencySelect" class="bg-white/10 border border-gold/50 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none">
+          <option value="LYD" class="text-navy">LYD</option>
+          <option value="USD" class="text-navy">USD ($)</option>
+        </select>
+        <button id="langToggle" class="px-3 py-1.5 rounded-lg border border-gold text-gold hover:bg-gold hover:text-navy text-xs font-bold transition">EN</button>
+        <button id="myBookingsBtn" class="px-3 py-1.5 rounded-lg bg-tealMed hover:bg-tealBright text-white text-xs font-semibold flex items-center gap-1.5">
+          <span data-i18n="myBookings">حجوزاتي</span>
+          <span id="bookingsCount" class="px-1.5 py-0.5 rounded-full bg-navy text-gold font-bold">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 space-y-8 flex-1">
+    <section id="dashboard" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl p-4 border border-navy/10 shadow-sm">
+          <p class="text-xs text-slate-500" data-i18n="kpiJourneys">الرحلات المتاحة</p>
+          <p id="kpiJourneysVal" class="text-2xl font-extrabold text-navy mt-1">6</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-navy/10 shadow-sm">
+          <p class="text-xs text-slate-500" data-i18n="kpiPorts">الموانئ البحرية</p>
+          <p class="text-2xl font-extrabold text-tealMed mt-1">5</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-navy/10 shadow-sm">
+          <p class="text-xs text-slate-500" data-i18n="kpiBorders">المعابر البرية</p>
+          <p class="text-2xl font-extrabold text-navy mt-1">6</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-navy/10 shadow-sm">
+          <p class="text-xs text-slate-500" data-i18n="kpiGateways">نقاط الربط الإقليمية</p>
+          <p class="text-2xl font-extrabold text-gold mt-1">10</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white rounded-xl p-5 border border-navy/10 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-base text-navy" data-i18n="upcomingTrips">الرحلات القادمة</h2>
+            <button onclick="scrollToId('tripsSection')" class="text-xs text-tealMed font-semibold hover:underline" data-i18n="viewAll">عرض الكل</button>
+          </div>
+          <div id="upcomingTripsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div class="bg-navy text-white rounded-xl p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="font-bold text-base text-gold mb-2" data-i18n="quickTrack">تتبع سريع</h2>
+            <p class="text-xs text-white/80 mb-3" data-i18n="quickTrackHint">أدخل رقم الحجز أو الشحنة (مثال: LGA-20261001)</p>
+            <div class="flex gap-2">
+              <input id="quickTrackInput" type="text" placeholder="LGA-2026..." class="flex-1 rounded-lg px-3 py-2 text-navy text-sm focus:outline-none" />
+              <button id="quickTrackBtn" class="px-4 py-2 rounded-lg bg-gold text-navy font-bold text-sm" data-i18n="trackBtn">تتبع</button>
+            </div>
+          </div>
+          <p id="quickTrackResult" class="text-xs text-tealBright mt-3 min-h-[1.25rem]"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="mapSection" class="bg-white rounded-xl p-5 border border-navy/10 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-lg text-navy" data-i18n="mapTitle">خريطة الأقمار الصناعية التفاعلية</h2>
+          <p class="text-xs text-slate-500" data-i18n="mapSubtitle">ArcGIS World Imagery — الموانئ والمعابر والمحاور الإقليمية</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button id="toggleLabelsBtn" class="px-3 py-1.5 rounded-lg bg-navy text-white font-semibold" data-i18n="toggleLabels">إظهار/إخفاء المسميات</button>
+          <select id="mapFilter" class="border border-slate-300 rounded-lg px-2.5 py-1.5">
+            <option value="all" data-i18n="filterAll">الكل</option>
+            <option value="port" data-i18n="filterPorts">الموانئ البحرية</option>
+            <option value="border" data-i18n="filterBorders">المعابر البرية</option>
+            <option value="hub" data-i18n="filterHubs">المحاور الإقليمية</option>
+          </select>
+        </div>
+      </div>
+      <div id="map"></div>
+    </section>
+
+    <section id="tripsSection" class="bg-white rounded-xl p-5 border border-navy/10 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-bold text-lg text-navy" data-i18n="tripsTitle">الرحلات والحجز المباشر</h2>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <select id="tripModeFilter" class="border border-slate-300 rounded-lg px-3 py-1.5">
+            <option value="all" data-i18n="allModes">جميع الأنماط</option>
+            <option value="sea_freight" data-i18n="modeFreight">شحن بحري</option>
+            <option value="ferry" data-i18n="modeFerry">عبارات ركاب</option>
+            <option value="land" data-i18n="modeLand">نقل بري</option>
+          </select>
+          <input id="tripSearch" type="text" placeholder="بحث..." class="border border-slate-300 rounded-lg px-3 py-1.5" />
+          <label class="flex items-center gap-1.5 px-2">
+            <input id="availableOnly" type="checkbox" class="rounded" />
+            <span data-i18n="availableOnly">المتاحة فقط</span>
+          </label>
+        </div>
+      </div>
+      <div id="tripsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <section id="portsSection" class="space-y-3">
+      <h2 class="font-bold text-lg text-navy" data-i18n="portsTitle">دليل الموانئ البحرية</h2>
+      <div id="portsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <section id="bordersSection" class="space-y-3">
+      <h2 class="font-bold text-lg text-navy" data-i18n="bordersTitle">دليل المعابر البرية</h2>
+      <div id="bordersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <section id="calculatorSection" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 bg-white rounded-xl p-5 border border-navy/10 shadow-sm space-y-4">
+        <h2 class="font-bold text-lg text-navy" data-i18n="calcTitle">حاسبة الرسوم والجمارك</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div>
+            <label class="block text-xs text-slate-600 mb-1" data-i18n="cargoType">نوع الحمولة</label>
+            <select id="cargoType" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+              <option value="20ft" data-i18n="cargo20">حاوية 20 قدم</option>
+              <option value="40ft" data-i18n="cargo40">حاوية 40 قدم</option>
+              <option value="vehicle" data-i18n="cargoVehicle">مركبة</option>
+              <option value="general" data-i18n="cargoGeneral">بضائع عامة</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1" data-i18n="routeType">المسار</label>
+            <select id="routeType" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+              <option value="import" data-i18n="routeImport">استيراد</option>
+              <option value="transit" data-i18n="routeTransit">عبور أفريقي (ترانزيت)</option>
+              <option value="land" data-i18n="routeLand">بري فقط</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1" data-i18n="estValue">القيمة التقديرية (USD)</label>
+            <input id="cargoValue" type="number" min="0" value="15000" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <div class="flex items-end pb-2">
+            <label class="flex items-center gap-2 text-sm">
+              <input id="cargoInsurance" type="checkbox" checked />
+              <span data-i18n="insuranceOpt">تأمين اختياري على الشحنة</span>
+            </label>
+          </div>
+        </div>
+        <button id="calcBtn" class="px-5 py-2.5 rounded-lg bg-navy text-gold font-bold text-sm" data-i18n="calcAction">احتساب الرسوم</button>
+        <div id="calcOutput" class="bg-sand rounded-xl p-4 text-sm space-y-1 border border-gold/40"></div>
+      </div>
+
+      <div class="bg-white rounded-xl p-5 border border-navy/10 shadow-sm space-y-3">
+        <h2 class="font-bold text-lg text-navy" data-i18n="paymentTitle">بوابة الدفع المزدوجة</h2>
+        <div class="space-y-2 text-xs">
+          <p class="font-bold text-tealMed" data-i18n="usdMethods">طرق الدفع الدولية (USD)</p>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="px-2.5 py-1 rounded bg-slate-100">Visa / Mastercard</span>
+            <span class="px-2.5 py-1 rounded bg-slate-100">SWIFT</span>
+            <span class="px-2.5 py-1 rounded bg-slate-100">L/C</span>
+            <span class="px-2.5 py-1 rounded bg-slate-100">Digital Wallets</span>
+          </div>
+          <p class="font-bold text-navy pt-2" data-i18n="lydMethods">طرق الدفع المحلية (LYD)</p>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="px-2.5 py-1 rounded bg-sand border border-gold/40">سداد Sadad</span>
+            <span class="px-2.5 py-1 rounded bg-sand border border-gold/40">مبي كاش MobiCash</span>
+            <span class="px-2.5 py-1 rounded bg-sand border border-gold/40">تداول / يسر باي</span>
+            <span class="px-2.5 py-1 rounded bg-sand border border-gold/40">نمو / ادفعلي</span>
+            <span class="px-2.5 py-1 rounded bg-sand border border-gold/40">OnePay</span>
+            <span class="px-2.5 py-1 rounded bg-sand border border-gold/40">نقد مباشر</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="trackerSection" class="bg-white rounded-xl p-5 border border-navy/10 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-bold text-lg text-navy" data-i18n="trackerTitle">متتبع الشحنات والتذاكر</h2>
+        <div class="flex flex-wrap gap-2">
+          <input id="trackRefInput" type="text" placeholder="LGA-20261001" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
+          <button id="trackSearchBtn" class="px-4 py-1.5 rounded-lg bg-tealMed text-white font-semibold text-sm" data-i18n="trackBtn">تتبع</button>
+          <button id="genSampleBtn" class="px-3 py-1.5 rounded-lg border border-navy text-navy font-semibold text-sm" data-i18n="genSample">توليد مرجع تجريبي</button>
+        </div>
+      </div>
+      <div id="trackerStageBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-bold"></div>
+      <div id="trackerDetails" class="text-sm text-slate-700 bg-sand rounded-xl p-4"></div>
+    </section>
+  </main>
+
+  <div id="bookingModal" class="fixed inset-0 z-50 hidden bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="bookingModalTitle" class="font-bold text-lg text-navy"></h3>
+        <button id="closeBookingModal" class="text-slate-500 hover:text-navy"><i data-lucide="x"></i></button>
+      </div>
+      <p id="bookingTripMeta" class="text-xs text-slate-500"></p>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-600 mb-1" data-i18n="qtyLabel">الكمية / عدد الوحدات</label>
+          <input id="bookingQty" type="number" min="1" value="1" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-600 mb-1" data-i18n="paymentMethodLabel">وسيلة الدفع</label>
+          <select id="bookingPayment" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+            <option value="Sadad">سداد (Sadad - LYD)</option>
+            <option value="MobiCash">مبي كاش (MobiCash - LYD)</option>
+            <option value="Visa/Mastercard">Visa / Mastercard (USD)</option>
+            <option value="SWIFT">SWIFT Transfer (USD)</option>
+          </select>
+        </div>
+        <div class="bg-sand p-3 rounded-lg flex justify-between font-bold">
+          <span data-i18n="totalCost">الإجمالي</span>
+          <span id="bookingTotal"></span>
+        </div>
+      </div>
+      <button id="confirmBookingBtn" class="w-full py-2.5 rounded-lg bg-navy text-gold font-bold" data-i18n="confirmBooking">تأكيد الحجز</button>
+    </div>
+  </div>
+
+  <div id="myBookingsModal" class="fixed inset-0 z-50 hidden bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-navy" data-i18n="myBookings">حجوزاتي</h3>
+        <button id="closeBookingsModal" class="text-slate-500 hover:text-navy"><i data-lucide="x"></i></button>
+      </div>
+      <div id="bookingsList" class="space-y-3 text-sm"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-4 end-4 z-50 space-y-2"></div>
+
+  <script>
+    const USD_TO_LYD = 6.54;
+    let currentLang = 'ar';
+    let currentCurrency = 'LYD';
+    let activeTrip = null;
+    let map, labelsLayer, markersGroup;
+    let showLabels = true;
+
+    const I18N = {
+      ar: {
+        title: 'البوابة الإلكترونية الموحدة | ليبيا بوابة أفريقيا',
+        navDashboard: 'لوحة التحكم', navMap: 'الخريطة', navTrips: 'الرحلات', navPorts: 'الموانئ',
+        navBorders: 'المعابر', navCalc: 'الرسوم', navTracker: 'التتبع', myBookings: 'حجوزاتي',
+        kpiJourneys: 'الرحلات المتاحة', kpiPorts: 'الموانئ البحرية', kpiBorders: 'المعابر البرية',
+        kpiGateways: 'نقاط الربط الإقليمية', upcomingTrips: 'الرحلات القادمة', viewAll: 'عرض الكل',
+        quickTrack: 'تتبع سريع', quickTrackHint: 'أدخل رقم الحجز أو الشحنة (مثال: LGA-20261001)',
+        trackBtn: 'تتبع', mapTitle: 'خريطة الأقمار الصناعية التفاعلية',
+        mapSubtitle: 'ArcGIS World Imagery — الموانئ والمعابر والمحاور الإقليمية',
+        toggleLabels: 'إظهار/إخفاء المسميات', filterAll: 'الكل', filterPorts: 'الموانئ البحرية',
+        filterBorders: 'المعابر البرية', filterHubs: 'المحاور الإقليمية', tripsTitle: 'الرحلات والحجز المباشر',
+        allModes: 'جميع الأنماط', modeFreight: 'شحن بحري', modeFerry: 'عبارات ركاب', modeLand: 'نقل بري',
+        availableOnly: 'المتاحة فقط', portsTitle: 'دليل الموانئ البحرية', bordersTitle: 'دليل المعابر البرية',
+        calcTitle: 'حاسبة الرسوم والجمارك', cargoType: 'نوع الحمولة', cargo20: 'حاوية 20 قدم',
+        cargo40: 'حاوية 40 قدم', cargoVehicle: 'مركبة', cargoGeneral: 'بضائع عامة',
+        routeType: 'المسار', routeImport: 'استيراد', routeTransit: 'عبور أفريقي (ترانزيت)',
+        routeLand: 'بري فقط', estValue: 'القيمة التقديرية (USD)', insuranceOpt: 'تأمين اختياري على الشحنة',
+        calcAction: 'احتساب الرسوم', paymentTitle: 'بوابة الدفع المزدوجة',
+        usdMethods: 'طرق الدفع الدولية (USD)', lydMethods: 'طرق الدفع المحلية (LYD)',
+        trackerTitle: 'متتبع الشحنات والتذاكر', genSample: 'توليد مرجع تجريبي',
+        qtyLabel: 'الكمية / عدد الوحدات', paymentMethodLabel: 'وسيلة الدفع', totalCost: 'الإجمالي',
+        confirmBooking: 'تأكيد الحجز', bookNow: 'احجز الآن', flyTo: 'تحديد على الخريطة',
+        available: 'متاح', limited: 'محدود',
+        stages: ['الطلب والدفع', 'قيد النقل', 'التخليص الجمركي', 'التسليم النهائي']
+      },
+      en: {
+        title: 'Libya Gateway to Africa — Unified E-Portal',
+        navDashboard: 'Dashboard', navMap: 'Map', navTrips: 'Trips', navPorts: 'Ports',
+        navBorders: 'Borders', navCalc: 'Customs', navTracker: 'Tracker', myBookings: 'My Bookings',
+        kpiJourneys: 'Available Journeys', kpiPorts: 'Maritime Ports', kpiBorders: 'Land Access Points',
+        kpiGateways: 'Regional Gateways', upcomingTrips: 'Upcoming Trips', viewAll: 'View All',
+        quickTrack: 'Quick Tracking', quickTrackHint: 'Enter booking or shipment ID (e.g. LGA-20261001)',
+        trackBtn: 'Track', mapTitle: 'Interactive Satellite Map Interface',
+        mapSubtitle: 'ArcGIS World Imagery — Ports, Borders & Regional Gateways',
+        toggleLabels: 'Toggle Labels', filterAll: 'All', filterPorts: 'Maritime Ports',
+        filterBorders: 'Land Access Points', filterHubs: 'Regional Hubs', tripsTitle: 'Trips & Direct Booking',
+        allModes: 'All Modes', modeFreight: 'Sea Freight', modeFerry: 'Passenger Ferries', modeLand: 'Land Transport',
+        availableOnly: 'Available only', portsTitle: 'Maritime Ports Directory', bordersTitle: 'Land Border Access Directory',
+        calcTitle: 'Fee & Customs Calculator', cargoType: 'Cargo Type', cargo20: '20ft Container',
+        cargo40: '40ft Container', cargoVehicle: 'Vehicle', cargoGeneral: 'General Goods',
+        routeType: 'Routing', routeImport: 'Import', routeTransit: 'African Transit',
+        routeLand: 'Land-only', estValue: 'Estimated Value (USD)', insuranceOpt: 'Optional Insurance Coverage',
+        calcAction: 'Calculate Fees', paymentTitle: 'Dual Payment Gateway (USD & LYD)',
+        usdMethods: 'International Methods (USD)', lydMethods: 'Local Methods (LYD)',
+        trackerTitle: 'Shipment & Ticket Tracker', genSample: 'Generate Trial Ref',
+        qtyLabel: 'Quantity / Units', paymentMethodLabel: 'Payment Method', totalCost: 'Total',
+        confirmBooking: 'Confirm Booking', bookNow: 'Book Now', flyTo: 'Fly-To on Map',
+        available: 'Available', limited: 'Limited',
+        stages: ['Request / Payment', 'In Transit', 'Customs Clearance', 'Final Delivery']
+      }
+    };
+
+    const PORTS = [
+      { code: 'LYTIP', nameAr: 'ميناء طرابلس', nameEn: 'Tripoli Port', berths: 22, draft: '10.5m', hours: '24/7', roleAr: 'تجاري وحاويات', roleEn: 'Commercial & Containers', lat: 32.90, lng: 13.18 },
+      { code: 'LYMRA', nameAr: 'ميناء مصراتة', nameEn: 'Misrata Port', berths: 18, draft: '14.0m', hours: '24/7', roleAr: 'المنطقة الحرة والترانزيت', roleEn: 'Free Zone & Transit', lat: 32.37, lng: 15.22 },
+      { code: 'LYBEN', nameAr: 'ميناء بنغازي', nameEn: 'Benghazi Port', berths: 16, draft: '11.0m', hours: '24/7', roleAr: 'محور الشرق الليبي', roleEn: 'Eastern Gateway', lat: 32.12, lng: 20.06 },
+      { code: 'LYTOB', nameAr: 'ميناء طبرق', nameEn: 'Tobruk Port', berths: 8, draft: '10.8m', hours: '06:00-22:00', roleAr: 'إمداد وبضائع عامة', roleEn: 'Supply & General Cargo', lat: 32.08, lng: 23.98 },
+      { code: 'LYZUA', nameAr: 'ميناء زوارة', nameEn: 'Zuara Port', berths: 5, draft: '6.5m', hours: '07:00-19:00', roleAr: 'نقل ساحلي وخدمات', roleEn: 'Coastal & Services', lat: 32.93, lng: 12.08 }
+    ];
+
+    const BORDERS = [
+      { nameAr: 'رأس جدير', nameEn: 'Ras Ajdir', countryAr: 'تونس', countryEn: 'Tunisia', status: 'Open', hours: '24/7', coords: '33.14, 11.56', lat: 33.14, lng: 11.56 },
+      { nameAr: 'الوازن', nameEn: 'Wazen', countryAr: 'تونس', countryEn: 'Tunisia', status: 'Open', hours: '08:00-20:00', coords: '31.95, 10.66', lat: 31.95, lng: 10.66 },
+      { nameAr: 'غدامس', nameEn: 'Ghadames', countryAr: 'الجزائر', countryEn: 'Algeria', status: 'Pre-arranged', hours: '08:00-18:00', coords: '30.13, 9.50', lat: 30.13, lng: 9.50 },
+      { nameAr: 'إسكان / مدف', nameEn: 'Madaf', countryAr: 'النيجر', countryEn: 'Niger', status: 'Pre-arranged', hours: '07:00-17:00', coords: '24.85, 14.95', lat: 24.85, lng: 14.95 },
+      { nameAr: 'تومو', nameEn: 'Tumo', countryAr: 'النيجر', countryEn: 'Niger', status: 'Pre-arranged', hours: '07:00-17:00', coords: '22.75, 14.42', lat: 22.75, lng: 14.42 },
+      { nameAr: 'الكفرة / سارة', nameEn: 'Kafarra', countryAr: 'السودان / تشاد', countryEn: 'Sudan / Chad', status: 'Open', hours: '08:00-18:00', coords: '24.18, 23.29', lat: 24.18, lng: 23.29 }
+    ];
+
+    const HUBS = [
+      { name: 'Rome', type: 'hub', lat: 41.90, lng: 12.49 },
+      { name: 'Valletta', type: 'hub', lat: 35.90, lng: 14.51 },
+      { name: 'Bizerte / Tunis', type: 'hub', lat: 36.81, lng: 10.18 },
+      { name: 'Cairo', type: 'hub', lat: 30.04, lng: 31.23 }
+    ];
+
+    const TRIPS = [
+      { id: 'T1', mode: 'sea_freight', titleAr: 'مصراتة ← مالطا (حاويات)', titleEn: 'Misrata → Valletta (Containers)', priceUsd: 1250, seats: 25, date: '2026-01-12', lat: 32.37, lng: 15.22 },
+      { id: 'T2', mode: 'ferry', titleAr: 'طرابلس ← روما (عبارة ركاب)', titleEn: 'Tripoli → Rome (Passenger Ferry)', priceUsd: 190, seats: 120, date: '2026-01-15', lat: 32.90, lng: 13.18 },
+      { id: 'T3', mode: 'land', titleAr: 'رأس جدير ← تونس (نقل بري)', titleEn: 'Ras Ajdir → Tunis (Land Corridor)', priceUsd: 140, seats: 0, date: '2026-01-18', lat: 33.14, lng: 11.56 },
+      { id: 'T4', mode: 'sea_freight', titleAr: 'بنغازي ← الإسكندرية', titleEn: 'Benghazi → Alexandria', priceUsd: 980, seats: 40, date: '2026-01-21', lat: 32.12, lng: 20.06 },
+      { id: 'T5', mode: 'land', titleAr: 'تومو ← نيامي (ترانزيت أفريقي)', titleEn: 'Tumo → Niamey (African Transit)', priceUsd: 620, seats: 14, date: '2026-01-25', lat: 22.75, lng: 14.42 },
+      { id: 'T6', mode: 'ferry', titleAr: 'مصراتة ← إسطنبول', titleEn: 'Misrata → Istanbul', priceUsd: 260, seats: 85, date: '2026-01-29', lat: 32.37, lng: 15.22 }
+    ];
+
+    function showToast(msg) {
+      const el = document.createElement('div');
+      el.className = 'toast-enter bg-navy text-white border border-gold px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold';
+      el.textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function formatPrice(usd) {
+      return currentCurrency === 'USD'
+        ? `$${Number(usd).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        : `${(Number(usd) * USD_TO_LYD).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} LYD`;
+    }
+
+    function safeStorageGet(key) {
+      try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; }
+    }
+    function safeStorageSet(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+
+    function updateBookingsCounter() {
+      const bookings = safeStorageGet('bookings');
+      document.getElementById('bookingsCount').textContent = bookings.length;
+    }
+
+    function renderAll() {
+      const t = I18N[currentLang];
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('portalTitle').textContent = t.title;
+      document.getElementById('langToggle').textContent = currentLang === 'ar' ? 'EN' : 'AR';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+
+      renderUpcomingTrips();
+      renderTrips();
+      renderPorts();
+      renderBorders();
+      calculateFees();
+      updateBookingsCounter();
+      renderMarkers(document.getElementById('mapFilter').value);
+      lucide.createIcons();
+    }
+
+    function renderUpcomingTrips() {
+      const wrap = document.getElementById('upcomingTripsList');
+      wrap.innerHTML = TRIPS.slice(0, 4).map(trip => `
+        <div class="p-3 rounded-xl bg-sand border border-navy/10 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-sm text-navy">${currentLang === 'ar' ? trip.titleAr : trip.titleEn}</p>
+            <p class="text-xs text-slate-500">${trip.date} • ${formatPrice(trip.priceUsd)}</p>
+          </div>
+          <button onclick="openBooking('${trip.id}')" class="px-3 py-1.5 rounded-lg bg-navy text-gold text-xs font-bold">${I18N[currentLang].bookNow}</button>
+        </div>
+      `).join('');
+    }
+
+    function renderTrips() {
+      const mode = document.getElementById('tripModeFilter').value;
+      const q = document.getElementById('tripSearch').value.trim().toLowerCase();
+      const availOnly = document.getElementById('availableOnly').checked;
+      const list = TRIPS.filter(tr => {
+        const title = `${tr.titleAr} ${tr.titleEn}`.toLowerCase();
+        if (mode !== 'all' && tr.mode !== mode) return false;
+        if (q && !title.includes(q)) return false;
+        if (availOnly && tr.seats <= 0) return false;
+        return true;
+      });
+      document.getElementById('kpiJourneysVal').textContent = list.length;
+
+      document.getElementById('tripsGrid').innerHTML = list.map(tr => `
+        <div class="border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3 bg-sand/50">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-bold text-tealMed">${tr.date}</span>
+              <span class="px-2 py-0.5 rounded-full ${tr.seats > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${tr.seats > 0 ? `${I18N[currentLang].available} (${tr.seats})` : I18N[currentLang].limited}
+              </span>
+            </div>
+            <h3 class="font-bold text-navy">${currentLang === 'ar' ? tr.titleAr : tr.titleEn}</h3>
+            <p class="text-sm font-extrabold text-gold mt-1">${formatPrice(tr.priceUsd)}</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openBooking('${tr.id}')" class="flex-1 py-2 rounded-lg bg-navy text-gold text-xs font-bold">${I18N[currentLang].bookNow}</button>
+            <button onclick="flyToCoord(${tr.lat}, ${tr.lng})" class="px-3 py-2 rounded-lg border border-navy/20 text-xs">${I18N[currentLang].flyTo}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPorts() {
+      document.getElementById('portsGrid').innerHTML = PORTS.map(p => `
+        <div class="bg-white rounded-xl p-4 border border-navy/10 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-navy">${currentLang === 'ar' ? p.nameAr : p.nameEn}</h3>
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-navy text-gold">${p.code}</span>
+          </div>
+          <p class="text-xs text-slate-600">${currentLang === 'ar' ? p.roleAr : p.roleEn}</p>
+          <div class="text-xs text-slate-500 flex flex-wrap gap-3">
+            <span>Berths: ${p.berths}</span>
+            <span>Draft: ${p.draft}</span>
+            <span>${p.hours}</span>
+          </div>
+          <button onclick="flyToCoord(${p.lat}, ${p.lng})" class="w-full mt-2 py-1.5 rounded-lg bg-tealMed text-white text-xs font-semibold">${I18N[currentLang].flyTo}</button>
+        </div>
+      `).join('');
+    }
+
+    function renderBorders() {
+      document.getElementById('bordersGrid').innerHTML = BORDERS.map(b => `
+        <div class="bg-white rounded-xl p-4 border border-navy/10 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-navy">${currentLang === 'ar' ? b.nameAr : b.nameEn}</h3>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded ${b.status === 'Open' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${b.status}</span>
+          </div>
+          <p class="text-xs text-slate-600">${currentLang === 'ar' ? b.countryAr : b.countryEn} • ${b.hours}</p>
+          <p class="text-[11px] text-slate-400">${b.coords}</p>
+          <button onclick="flyToCoord(${b.lat}, ${b.lng})" class="w-full mt-2 py-1.5 rounded-lg bg-navy text-gold text-xs font-semibold">${I18N[currentLang].flyTo}</button>
+        </div>
+      `).join('');
+    }
+
+    function initMap() {
+      map = L.map('map', { center: [29.5, 16.5], zoom: 5 });
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'ArcGIS World Imagery'
+      }).addTo(map);
+      labelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}').addTo(map);
+      markersGroup = L.layerGroup().addTo(map);
+      renderMarkers('all');
+      setTimeout(() => map.invalidateSize(), 200);
+      window.addEventListener('resize', () => map && map.invalidateSize());
+    }
+
+    function renderMarkers(filter) {
+      if (!markersGroup) return;
+      markersGroup.clearLayers();
+      if (filter === 'all' || filter === 'port') {
+        PORTS.forEach(p => L.circleMarker([p.lat, p.lng], { radius: 8, color: '#0E747A', fillOpacity: 0.9 })
+          .bindPopup(`<b>${p.nameEn} (${p.code})</b><br>${p.lat}, ${p.lng}`).addTo(markersGroup));
+      }
+      if (filter === 'all' || filter === 'border') {
+        BORDERS.forEach(b => L.circleMarker([b.lat, b.lng], { radius: 7, color: '#C9A86A', fillOpacity: 0.9 })
+          .bindPopup(`<b>${b.nameEn}</b><br>${b.countryEn} • ${b.status}`).addTo(markersGroup));
+      }
+      if (filter === 'all' || filter === 'hub') {
+        HUBS.forEach(h => L.circleMarker([h.lat, h.lng], { radius: 6, color: '#0B1D33', fillOpacity: 0.85 })
+          .bindPopup(`<b>${h.name}</b>`).addTo(markersGroup));
+      }
+    }
+
+    function flyToCoord(lat, lng) {
+      document.getElementById('mapSection').scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => {
+        if (map) {
+          map.invalidateSize();
+          map.flyTo([lat, lng], 8);
+        }
+      }, 300);
+    }
+
+    function openBooking(tripId) {
+      activeTrip = TRIPS.find(t => t.id === tripId);
+      if (!activeTrip) return;
+      document.getElementById('bookingModalTitle').textContent = currentLang === 'ar' ? activeTrip.titleAr : activeTrip.titleEn;
+      document.getElementById('bookingTripMeta').textContent = `${activeTrip.date} • ${formatPrice(activeTrip.priceUsd)}`;
+      document.getElementById('bookingQty').value = 1;
+      updateBookingTotal();
+      const modal = document.getElementById('bookingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function updateBookingTotal() {
+      if (!activeTrip) return;
+      const qty = Math.max(1, Number(document.getElementById('bookingQty').value) || 1);
+      document.getElementById('bookingTotal').textContent = formatPrice(activeTrip.priceUsd * qty);
+    }
+
+    function calculateFees() {
+      const cargo = document.getElementById('cargoType').value;
+      const route = document.getElementById('routeType').value;
+      const val = Math.max(0, Number(document.getElementById('cargoValue').value) || 0);
+      const ins = document.getElementById('cargoInsurance').checked;
+      const base = { '20ft': 650, '40ft': 1150, vehicle: 480, general: 320 }[cargo] || 300;
+      const routeFactor = { import: 1.0, transit: 0.72, land: 0.65 }[route] || 1;
+      const customs = val * (route === 'transit' ? 0.02 : 0.06);
+      const insurance = ins ? val * 0.015 : 0;
+      const totalUsd = base * routeFactor + customs + insurance;
+      document.getElementById('calcOutput').innerHTML = `
+        <div class="flex justify-between"><span>Base / Route:</span><b>${formatPrice(base * routeFactor)}</b></div>
+        <div class="flex justify-between"><span>Customs:</span><b>${formatPrice(customs)}</b></div>
+        <div class="flex justify-between"><span>Insurance:</span><b>${formatPrice(insurance)}</b></div>
+        <hr class="my-1 border-gold/40" />
+        <div class="flex justify-between text-navy font-extrabold"><span>Total (USD / LYD):</span><span>$${totalUsd.toFixed(2)} | ${(totalUsd * USD_TO_LYD).toFixed(2)} LYD</span></div>
+      `;
+    }
+
+    function renderTracker(ref) {
+      const shipments = safeStorageGet('shipments');
+      const found = shipments.find(s => s.ref.toLowerCase() === ref.toLowerCase());
+      const stage = found ? found.stage : 1;
+      const stages = I18N[currentLang].stages;
+      document.getElementById('trackerStageBar').innerHTML = stages.map((s, idx) => `
+        <div class="p-2.5 rounded-lg text-center ${idx <= stage ? 'bg-tealMed text-white' : 'bg-slate-100 text-slate-400'}">${idx + 1}. ${s}</div>
+      `).join('');
+      document.getElementById('trackerDetails').textContent = found
+        ? `${found.ref} — ${found.title} (${found.payment} • ${formatPrice(found.totalUsd)})`
+        : (currentLang === 'ar' ? 'لا يوجد سجل مطابق لهذا المرجع، جرّب توليد مرجع تجريبي أو إتمام حجز.' : 'No matching record found. Generate a trial reference or create a booking.');
+    }
+
+    function scrollToId(id) { document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }
+
+    document.getElementById('langToggle').addEventListener('click', () => { currentLang = currentLang === 'ar' ? 'en' : 'ar'; renderAll(); });
+    document.getElementById('currencySelect').addEventListener('change', e => { currentCurrency = e.target.value; renderAll(); });
+    document.getElementById('tripModeFilter').addEventListener('change', renderTrips);
+    document.getElementById('tripSearch').addEventListener('input', renderTrips);
+    document.getElementById('availableOnly').addEventListener('change', renderTrips);
+    document.getElementById('mapFilter').addEventListener('change', e => renderMarkers(e.target.value));
+    document.getElementById('toggleLabelsBtn').addEventListener('click', () => {
+      showLabels = !showLabels;
+      if (showLabels) labelsLayer.addTo(map); else map.removeLayer(labelsLayer);
+    });
+    document.getElementById('calcBtn').addEventListener('click', calculateFees);
+    document.getElementById('bookingQty').addEventListener('input', updateBookingTotal);
+    document.getElementById('closeBookingModal').addEventListener('click', () => {
+      document.getElementById('bookingModal').classList.add('hidden');
+      document.getElementById('bookingModal').classList.remove('flex');
+    });
+    document.getElementById('confirmBookingBtn').addEventListener('click', () => {
+      if (!activeTrip) return;
+      const qty = Math.max(1, Number(document.getElementById('bookingQty').value) || 1);
+      const ref = `LGA-2026${Math.floor(1000 + Math.random() * 9000)}`;
+      const payment = document.getElementById('bookingPayment').value;
+      const record = { ref, title: currentLang === 'ar' ? activeTrip.titleAr : activeTrip.titleEn, qty, totalUsd: activeTrip.priceUsd * qty, payment, stage: 0 };
+      const bookings = safeStorageGet('bookings');
+      const shipments = safeStorageGet('shipments');
+      bookings.unshift(record);
+      shipments.unshift(record);
+      safeStorageSet('bookings', bookings);
+      safeStorageSet('shipments', shipments);
+      updateBookingsCounter();
+      document.getElementById('bookingModal').classList.add('hidden');
+      document.getElementById('bookingModal').classList.remove('flex');
+      document.getElementById('trackRefInput').value = ref;
+      renderTracker(ref);
+      showToast(`Booked: ${ref}`);
+    });
+    document.getElementById('myBookingsBtn').addEventListener('click', () => {
+      const bookings = safeStorageGet('bookings');
+      document.getElementById('bookingsList').innerHTML = bookings.length
+        ? bookings.map(b => `<div class="p-3 rounded-xl bg-sand flex justify-between items-center"><div><b>${b.ref}</b> — ${b.title}</div><span class="font-bold text-tealMed">${formatPrice(b.totalUsd)}</span></div>`).join('')
+        : '<p class="text-slate-500">No bookings yet.</p>';
+      const m = document.getElementById('myBookingsModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    });
+    document.getElementById('closeBookingsModal').addEventListener('click', () => {
+      document.getElementById('myBookingsModal').classList.add('hidden');
+      document.getElementById('myBookingsModal').classList.remove('flex');
+    });
+    document.getElementById('genSampleBtn').addEventListener('click', () => {
+      const ref = `LGA-2026${Math.floor(1000 + Math.random() * 9000)}`;
+      const shipments = safeStorageGet('shipments');
+      shipments.unshift({ ref, title: 'Misrata → Niamey Transit', qty: 1, totalUsd: 1450, payment: 'SWIFT', stage: 2 });
+      safeStorageSet('shipments', shipments);
+      document.getElementById('trackRefInput').value = ref;
+      renderTracker(ref);
+      showToast(`Sample Ref: ${ref}`);
+    });
+    document.getElementById('trackSearchBtn').addEventListener('click', () => renderTracker(document.getElementById('trackRefInput').value.trim()));
+    document.getElementById('quickTrackBtn').addEventListener('click', () => {
+      const val = document.getElementById('quickTrackInput').value.trim();
+      document.getElementById('trackRefInput').value = val;
+      renderTracker(val);
+      scrollToId('trackerSection');
+    });
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => scrollToId(btn.getAttribute('data-section')));
+    });
+
+    initMap();
+    renderAll();
+    renderTracker('LGA-20261001');
+  </script>
+</body>
+</html>
